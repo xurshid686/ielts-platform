@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, ChevronDown, Crown, CreditCard, FileDown, Send } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Crown, CreditCard, FileDown, Send } from "lucide-react";
 import { getProfile } from "@/lib/auth";
 import { isPremiumActive } from "@/lib/premium";
 import {
@@ -17,10 +17,13 @@ import { enabledProviders } from "@/lib/payments/config";
 import { PaymentLogo } from "@/components/premium/payment-logos";
 import { PricingCards } from "@/components/premium/pricing-cards";
 import { createClient } from "@/lib/supabase/server";
+import { getSiteStats } from "@/lib/site-stats";
+import { CountUp } from "@/components/landing/count-up";
+import { Detail } from "@/components/landing/detail";
 
 export const metadata = {
   title: "Premium",
-  description: `IELTS practice Premium: every premium test and instant mock exam entry. ${PREMIUM_PLANS.map(
+  description: `No predictions: nobody can tell you what will be on your IELTS exam. Premium gives you easy access to every premium test on the real computer-delivered exam screen, plus instant mock exam entry. ${PREMIUM_PLANS.map(
     (p) => `${formatUzs(p.priceUzs)} for ${p.label}`,
   ).join(", ")}. Ultima for teachers adds a PDF of every reading test with answers: ${ULTIMA_PLANS.map(
     (p) => `${p.price} for ${p.label}`,
@@ -38,7 +41,41 @@ export const metadata = {
  * Prices are the owner's constants (lib/site.ts); counts are read at render time.
  * Real prices only: no countdowns or "was" prices (owner). Speaking is NOT sold
  * here (owner, 2026-11-10).
+ *
+ * Headline (owner, 2026-12-01): "We don't sell predictions". Other IELTS sites
+ * sell "predicted" questions; nobody can honestly know the paper, so the page
+ * says so and offers the two things we can promise instead: easy access to the
+ * library and the real exam screen. Never name a competitor here.
  */
+const EYEBROW = "text-xs font-semibold uppercase tracking-[0.14em] text-primary";
+
+/** The struck-through word in the headline: the text stays readable under a hand-drawn line. */
+function Struck({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="relative inline-block whitespace-nowrap text-muted">
+      {children}
+      <svg
+        viewBox="0 0 300 24"
+        preserveAspectRatio="none"
+        aria-hidden
+        className="pointer-events-none absolute left-[-3%] top-[52%] h-[0.4em] w-[106%] -translate-y-1/2 overflow-visible text-primary"
+      >
+        <path
+          d="M4 15 C 70 7, 130 16, 190 10 S 270 7, 296 11"
+          pathLength={1}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={6}
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          className="strike-draw"
+        />
+      </svg>
+    </span>
+  );
+}
+
+
 export default async function PremiumPage({
   searchParams,
 }: {
@@ -51,6 +88,18 @@ export default async function PremiumPage({
   // Named columns only: `tests` has column-level grants (0034).
   const { data } = await supabase.from("tests").select("skill").eq("tier", "premium").eq("track", "regular");
   const premiumTests = (data ?? []).length;
+
+  // The library's real size (cached 1 h, null on failure). A zero is left out,
+  // and fewer than two figures hide the row: "0 tests" is worse than none.
+  const stats = await getSiteStats();
+  const figures = stats
+    ? [
+        { n: stats.reading, label: "Reading tests" },
+        { n: stats.listening, label: "Listening tests" },
+        { n: stats.task2, label: "Task 2 questions" },
+        { n: stats.task1, label: "Task 1 charts" },
+      ].filter((f) => f.n > 0)
+    : [];
 
   const active = !!profile && isPremiumActive(profile);
   const isAdmin = profile?.role === "admin";
@@ -70,12 +119,21 @@ export default async function PremiumPage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-12 py-4">
-      <header className="text-center">
-        <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">Premium</h1>
-        <p className="mx-auto mt-3 max-w-xl text-muted">
-          Every test in the library, a mock exam place without waiting, and AI checks for your writing.
+      <header className="pt-4 text-center sm:pt-8">
+        <p className={EYEBROW}>Premium</p>
+        <h1 className="mx-auto mt-4 max-w-4xl text-balance text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
+          <span className="sr-only">We don&rsquo;t sell predictions.</span>
+          <span aria-hidden>
+            We don&rsquo;t sell <Struck>predictions</Struck>.
+          </span>
+        </h1>
+        <p className="mt-3 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">Nobody honestly can.</p>
+        <p className="mx-auto mt-5 max-w-2xl text-balance text-muted sm:text-lg">
+          Nobody knows what will be on your exam: not us, and not anyone selling &ldquo;leaked&rdquo; or
+          &ldquo;predicted&rdquo; questions. What we can give you is easy access to more real IELTS-format
+          practice than you can finish, on the same screen you&rsquo;ll see on test day.
         </p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
           {active && profile?.premium_until && (
             <p className="inline-flex items-center gap-2 rounded-full border border-premium/30 bg-premium/5 px-4 py-1.5 text-sm font-medium">
               <Crown className="h-4 w-4 text-premium" />
@@ -91,7 +149,63 @@ export default async function PremiumPage({
         </div>
       </header>
 
-      <div className="space-y-6">
+      {/* What we offer instead of predictions: the two promises (owner, 2026-12-01). */}
+      <section aria-labelledby="instead" className="border-y border-border py-10 sm:py-12">
+        <h2 id="instead" className={`${EYEBROW} text-center`}>
+          What we offer instead
+        </h2>
+        <div className="mt-8 grid gap-12 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-border">
+          <div className="lg:pr-10">
+            <Offer n={1} title="Easy access to everything">
+              More real IELTS-format practice than you can finish. Open any test, any time, as often as you
+              like, and new tests arrive every week.
+              {premiumTests > 0 && (
+                <>
+                  {" "}
+                  Premium unlocks all <strong className="font-semibold text-foreground">{premiumTests}</strong>{" "}
+                  premium tests.
+                </>
+              )}
+            </Offer>
+            {figures.length >= 2 && (
+              <dl className="mt-6 grid grid-cols-2 border-t border-border" aria-label="The library today">
+                {figures.map((f, i) => (
+                  <div
+                    key={f.label}
+                    className={`flex flex-col-reverse justify-end px-3 py-5 text-center ${
+                      i % 2 === 1 ? "border-l border-border" : ""
+                    } ${i >= 2 ? "border-t border-border" : ""}`}
+                  >
+                    <dt className="mt-1 text-sm text-muted">{f.label}</dt>
+                    <dd className="font-display text-4xl font-semibold tabular-nums tracking-[-0.02em]">
+                      <CountUp value={f.n} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+          <div className="lg:pl-10">
+            <Offer n={2} title="The real exam screen">
+              Every test runs on the same computer-delivered screen as the real exam: the timer, highlighting
+              and notes, the question navigator. Practise on it enough, and on test day nothing is new.
+            </Offer>
+            <div className="mt-6">
+              <Detail
+                name="player"
+                alt="The exam player: the timer in the top bar and a highlighted phrase in the reading passage with its Note and Highlight menu."
+                x={0}
+                y={0.035}
+                zoom={1.8}
+                frameWidth={460}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="prices" className="scroll-mt-24 space-y-6">
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">How long do you want access?</h2>
         <PricingCards
           signedIn={!!profile}
           email={profile?.email ?? null}
@@ -195,6 +309,11 @@ export default async function PremiumPage({
           Frequently asked questions
         </h2>
         <div className="mt-6 space-y-2">
+          <Faq q="Do you have predictions for my exam?">
+            No, and we would be lying if we said we did. IELTS papers are not published before the exam, so
+            &ldquo;predicted&rdquo; questions are guesses. What actually helps is a lot of real-format practice on
+            the exam screen, and that is what Premium gives you.
+          </Faq>
           <Faq q="Is this a subscription?">
             No. You pay once for 1 or 3 months. When the period ends, Premium simply stops; nothing renews and
             nobody charges your card again.
@@ -235,6 +354,34 @@ export default async function PremiumPage({
           </Faq>
         </div>
       </section>
+
+      {/* Closing line: back to the prices, never a direct Telegram link (Premium prompts stay on /premium). */}
+      <section aria-label="Get Premium" className="border-t border-border pt-10 text-center">
+        <p className="text-balance text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
+          No predictions. <span className="text-primary">Just practice.</span>
+        </p>
+        <a
+          href="#prices"
+          className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-premium-gradient px-6 py-3 font-semibold text-white shadow-sm hover:opacity-95"
+        >
+          {active ? "Back to the plans" : "Get Premium"} <ArrowUp className="h-4 w-4" />
+        </a>
+      </section>
+    </div>
+  );
+}
+
+/** One of the two promises: a large terracotta numeral beside its title, like the landing page's steps. */
+function Offer({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-4">
+      <span aria-hidden className="font-display text-5xl font-semibold leading-none tabular-nums text-primary">
+        {n}
+      </span>
+      <div>
+        <h3 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h3>
+        <p className="mt-2 text-muted">{children}</p>
+      </div>
     </div>
   );
 }

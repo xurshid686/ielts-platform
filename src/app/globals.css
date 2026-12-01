@@ -425,6 +425,18 @@ h1, h2, h3, h4, h5, h6 {
     animation: rise-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
     animation-delay: var(--rise-delay, 0ms);
   }
+
+  /* /premium headline: the line through "predictions" is drawn once. Without
+     this block (reduced motion) the line is simply there. The path has
+     pathLength=1, so a dash of 1 is the whole stroke. */
+  @keyframes strike-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  .strike-draw {
+    stroke-dasharray: 1;
+    animation: strike-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.4s both;
+  }
 }
 
 /* Light-mode TEXT inks for the two fill colours that are too pale to read as
