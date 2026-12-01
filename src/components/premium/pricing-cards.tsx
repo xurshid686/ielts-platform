@@ -26,7 +26,6 @@ export function PricingCards({
   providers,
   initialBuy,
   inGroup = false,
-  libraryTests = 0,
 }: {
   signedIn: boolean;
   email: string | null;
@@ -38,8 +37,6 @@ export function PricingCards({
   initialBuy: Buy | null;
   /** Already in a Friends group (organiser or member): the card links to it. */
   inGroup?: boolean;
-  /** Reading + listening tests in the library (live count); 0 hides the shelf strip. */
-  libraryTests?: number;
 }) {
   const router = useRouter();
   const months0 = PREMIUM_PLANS.map((p) => p.months);
@@ -92,8 +89,6 @@ export function PricingCards({
           })}
         </div>
       </div>
-
-      {libraryTests > 0 && <Shelf months={months} priceUzs={premium.priceUzs} library={libraryTests} />}
 
       <section aria-label="Prices" className="grid items-stretch gap-4 lg:grid-cols-3">
         {/* Free */}
@@ -319,45 +314,6 @@ function Features({ lead, items, accent = false }: { lead?: string; items: strin
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/**
- * "The unfinished shelf" (Grok's idea, 2026-12-01): what the chosen period is
- * in tests, at one a day, so the library's size is felt against the price.
- * Plain arithmetic on the live count and the real price — no "was" price, no
- * urgency. A month is counted as 30 days, and the copy says so.
- */
-function Shelf({ months, priceUzs, library }: { months: number; priceUzs: number; library: number }) {
-  const days = months * 30;
-  const opened = Math.min(days, library);
-  const left = library - opened;
-  const perDay = Math.round(priceUzs / days / 10) * 10;
-  const share = Math.max(2, Math.round((opened / library) * 100));
-  return (
-    <div className="mx-auto max-w-2xl text-center" aria-live="polite">
-      <p className="text-balance text-sm sm:text-base">
-        At one test a day, {days} days opens{" "}
-        <strong className="font-semibold tabular-nums">{opened}</strong> of{" "}
-        <span className="tabular-nums">{library}</span> Reading and Listening tests.{" "}
-        {left > 0 ? (
-          <>
-            <strong className="font-semibold tabular-nums text-primary">{left}</strong> stay on the shelf.
-          </>
-        ) : (
-          "You could open every one."
-        )}
-      </p>
-      <div className="mx-auto mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-surface-2" aria-hidden>
-        <div
-          className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-500"
-          style={{ width: `${share}%` }}
-        />
-      </div>
-      <p className="mt-2 text-xs text-muted">
-        About {formatUzs(perDay)} a day, counting a month as 30 days.
-      </p>
     </div>
   );
 }
