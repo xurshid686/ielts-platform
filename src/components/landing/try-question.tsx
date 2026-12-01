@@ -19,7 +19,7 @@ import { testPath } from "@/lib/tests/ref";
  * "Willpower"), and the answer is the stored key's. If that paper is ever
  * replaced or deleted, change `SAMPLE` — the link below goes to its id.
  */
-export const SAMPLE = {
+const SAMPLE = {
   test: { id: "569a9a91-d0f7-4383-a958-4cfc7f47df05", slug: "willpower" },
   title: "Willpower",
   totalQuestions: 14,

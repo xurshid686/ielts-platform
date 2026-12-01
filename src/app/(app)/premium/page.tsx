@@ -19,7 +19,7 @@ import { PricingCards } from "@/components/premium/pricing-cards";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteStats } from "@/lib/site-stats";
 import { HonestReceipt } from "@/components/premium/honest-receipt";
-import { ExamScreenDemo } from "@/components/premium/exam-screen-demo";
+import { Detail } from "@/components/landing/detail";
 
 export const metadata = {
   title: "Premium",
@@ -166,11 +166,24 @@ export default async function PremiumPage({
           <div className="min-w-0 lg:pl-10">
             <Offer n={2} title="The real exam screen">
               Every test runs on the same computer-delivered screen as the real exam: the timer, highlighting
-              and notes, the question navigator. Don&rsquo;t take our word for it: try it below.
+              and notes, the question navigator. Practise on it enough, and on test day nothing is new.
             </Offer>
-            <div className="mt-6">
-              <ExamScreenDemo />
-            </div>
+            {/* The real player capture, whole (owner, 2026-12-01: the drawn demo looked
+                strange; the site's own screenshots are better). Both themes, lazy. */}
+            <figure className="mt-6">
+              <Detail
+                name="player"
+                alt="The exam player: timer in the top bar, the passage with a highlighted phrase and its Note and Highlight menu, the questions, and the question navigator."
+                x={0}
+                y={0}
+                zoom={1}
+                ratio={2160 / 1350}
+                frameWidth={460}
+              />
+              <figcaption className="mt-3 text-center text-sm text-muted">
+                The real screen: timer, highlight and notes, question navigator.
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
