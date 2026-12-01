@@ -60,6 +60,13 @@ const BUCKET = "writing-practice";
 
 export const PAGE_SIZE = 24;
 
+/** A question stays "new" for 24 hours after it is added — the reading/listening rule (test-browser.tsx). */
+export const NEW_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function isNewQuestion(createdAt: string, now: number = Date.now()): boolean {
+  return now - new Date(createdAt).getTime() < NEW_WINDOW_MS;
+}
+
 export type LibResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
 export type PracticeRow = {
@@ -191,8 +198,14 @@ export async function loadCatalogue(
     library.push(...batch);
     if (batch.length < 1000) break;
   }
+  // New questions (the last 24 hours) lead the menu, newest first, so the NEW
+  // badge is seen on page 1 instead of wherever "appearances" would file them.
+  const now = Date.now();
+  const fresh = (r: PracticeRow) => (isNewQuestion(r.created_at, now) ? 1 : 0);
   library.sort(
     (a, b) =>
+      fresh(b) - fresh(a) ||
+      (fresh(a) && fresh(b) ? b.created_at.localeCompare(a.created_at) : 0) ||
       b.appearances - a.appearances ||
       (task === 2 ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at)) ||
       a.id.localeCompare(b.id),
@@ -451,6 +464,25 @@ export async function getMyAttempt(userId: string, attemptId: string): Promise<A
     .maybeSingle();
   if (error) throw new Error(error.message);
   return (data as AttemptRow | null) ?? null;
+}
+
+/**
+ * The Band 8-9 model answers (0082) for the question(s) of a SUBMITTED attempt:
+ * `[task1Or2Answer, task2HalfOfAFullTest]`. A draft gets nothing, so a model
+ * answer can never be read before the student has handed in their own.
+ * Read from the live question, not the attempt's snapshot — it is reference
+ * material, not what the student was asked.
+ */
+export async function modelAnswersFor(attempt: AttemptRow): Promise<[string | null, string | null]> {
+  if (!attempt.submitted_at) return [null, null];
+  const ids = [attempt.practice_id, attempt.practice2_id].filter((id): id is string => !!id);
+  const { data, error } = await db().from("writing_practice").select("id, model_answer").in("id", ids);
+  if (error) throw new Error(error.message);
+  const byId = new Map(rows<{ id: string; model_answer: string | null }>(data).map((r) => [r.id, r.model_answer]));
+  return [
+    byId.get(attempt.practice_id) ?? null,
+    attempt.practice2_id ? (byId.get(attempt.practice2_id) ?? null) : null,
+  ];
 }
 
 // ---------------------------------------------------------------------- admin

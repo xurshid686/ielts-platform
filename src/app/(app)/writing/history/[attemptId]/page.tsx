@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
-import { getMyAttempt, signedPracticeImage } from "@/lib/writing-practice";
+import { getMyAttempt, modelAnswersFor, signedPracticeImage } from "@/lib/writing-practice";
 import { getPracticeCheck, mayUseAiChecks, practiceQuota } from "@/lib/writing-ai";
 import { CheckMyWriting } from "@/components/writing/check-my-writing";
 import { TopicChip } from "@/components/writing/topic-chip";
@@ -32,7 +32,8 @@ export default async function WritingPracticeAttemptPage({
 
   const attempt = await getMyAttempt(profile.id, attemptId);
   if (!attempt) notFound();
-  const imageUrl = await signedPracticeImage(attempt.image_path);
+  // Model answers only come back for a submitted attempt (modelAnswersFor checks).
+  const [imageUrl, models] = await Promise.all([signedPracticeImage(attempt.image_path), modelAnswersFor(attempt)]);
 
   // AI check (0063): Premium only. Free students still see the locked panel, which leads to /premium.
   const access = mayUseAiChecks(profile) ? ("ok" as const) : ("locked" as const);
@@ -93,7 +94,7 @@ export default async function WritingPracticeAttemptPage({
         />
       )}
 
-      <PracticeAttemptView attempt={attempt} imageUrl={imageUrl} answerHeading="Your answer" />
+      <PracticeAttemptView attempt={attempt} imageUrl={imageUrl} answerHeading="Your answer" models={models} />
 
       <p className="text-sm text-muted">
         Your teacher doesn&apos;t mark practice — this is your own copy to keep or to show a teacher.

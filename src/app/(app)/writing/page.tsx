@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ClipboardCheck, History, PenLine, Search, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, History, PenLine, Search, Sparkles, X } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
-import { KINDS, isKind, loadCatalogue, type PracticeKind } from "@/lib/writing-practice";
+import { KINDS, isKind, isNewQuestion, loadCatalogue, type PracticeKind } from "@/lib/writing-practice";
 import { CHARTS, TOPICS, isChartId, isTopicId } from "@/lib/writing-practice-topics";
 import { parseTask2 } from "@/lib/ielts/writing-prompt";
 import { MAX_SEARCH, TASK2_TYPES, isTask2Type } from "@/lib/ielts/task2-question-type";
@@ -252,7 +252,12 @@ export default async function WritingPracticePage({
               return (
                 <Card key={e.id} interactive className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isNewQuestion(e.created_at) && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 px-2 py-0.5 text-xs font-bold text-white shadow-sm">
+                          <Sparkles className="h-3 w-3" /> NEW
+                        </span>
+                      )}
                       <TopicChip topic={chip} />
                       {kind === "full" && <span className="text-xs text-muted">+ a random Task 2</span>}
                     </div>

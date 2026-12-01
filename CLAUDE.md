@@ -1715,6 +1715,22 @@ filters survive each other and any change drops back to page 1.
   the same localhost artifact as the mock grade page above. Check clicks on the
   dev preview.
 
+## Model answers and the NEW badge (migration 0082, owner 2026-12-01)
+
+- `writing_practice.model_answer` (nullable text, paragraphs split by a blank line) is a
+  Band 8-9 model answer. **It is shown only after the student hands in that question**:
+  `modelAnswersFor(attempt)` returns nothing for a draft, and only the attempt page
+  (/writing/history/<id>) asks for it, folded in a `<details>` under each task. It is
+  never selected by the catalogue or the writing screen. A Full test gets one per half.
+- **NEW for 24 hours**, the same rule as reading/listening (`NEW_WINDOW_MS`): a question
+  whose `created_at` is under a day old shows the NEW pill and sorts FIRST in its menu
+  (newest first), ahead of the usual appearances order. To restart the 24 hours at a
+  go-live, bump `created_at` on those rows.
+- The 2026-12-01 Fozilbek batch (37 full writings): 25 Task 1 + 4 Task 2 were new; the
+  rest were already in the corpus, so they only received model answers. A model answer
+  goes on a live Task 1 ONLY if its picture shows the same data — several "same" charts
+  on the site carry different numbers, and the answer would contradict them.
+
 # Every test page must be linked — `Discovered - currently not indexed`
 
 On 2026-09-07 Search Console reported **136 URLs "Found, not indexed"**

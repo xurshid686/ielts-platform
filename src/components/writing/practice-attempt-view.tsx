@@ -1,4 +1,5 @@
 import { WritingPrompt } from "@/components/mock/writing-prompt";
+import { Award } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { TopicChip } from "@/components/writing/topic-chip";
 import type { AttemptRow } from "@/lib/writing-practice";
@@ -12,16 +13,22 @@ export function PracticeAttemptView({
   attempt,
   imageUrl,
   answerHeading,
+  models,
 }: {
   attempt: AttemptRow;
   imageUrl: string | null;
   answerHeading: string;
+  /**
+   * Band 8-9 model answers (0082): [first task, Task 2 of a Full test]. The
+   * caller passes them only for a SUBMITTED attempt (modelAnswersFor()).
+   */
+  models?: [string | null, string | null];
 }) {
   const tasks =
     attempt.kind === "full"
       ? [
-          { task: 1 as const, prompt: attempt.prompt, answer: attempt.answer, words: attempt.word_count, chip: attempt.topic },
-          { task: 2 as const, prompt: attempt.prompt2 ?? "", answer: attempt.answer2, words: attempt.word_count2, chip: attempt.topic2 },
+          { task: 1 as const, prompt: attempt.prompt, answer: attempt.answer, words: attempt.word_count, chip: attempt.topic, model: models?.[0] },
+          { task: 2 as const, prompt: attempt.prompt2 ?? "", answer: attempt.answer2, words: attempt.word_count2, chip: attempt.topic2, model: models?.[1] },
         ]
       : [
           {
@@ -30,6 +37,7 @@ export function PracticeAttemptView({
             answer: attempt.answer,
             words: attempt.word_count,
             chip: attempt.topic,
+            model: models?.[0],
           },
         ];
 
@@ -55,9 +63,32 @@ export function PracticeAttemptView({
               </div>
             </Card>
           </div>
+          {t.model && <ModelAnswer task={t.task} text={t.model} />}
         </section>
       ))}
     </div>
+  );
+}
+
+/** A model answer, folded away so the student compares only when they choose to. */
+function ModelAnswer({ task, text }: { task: 1 | 2; text: string }) {
+  const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const words = text.trim().split(/\s+/).length;
+  return (
+    <details className="group rounded-xl border border-success/30 bg-success/5">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-semibold text-success [&::-webkit-details-marker]:hidden">
+        <Award className="h-4 w-4" />
+        Band 8–9 model answer · Task {task}
+        <span className="font-normal text-muted tabular-nums">· {words} words</span>
+        <span className="ml-auto text-xs font-medium text-muted group-open:hidden">Show</span>
+        <span className="ml-auto hidden text-xs font-medium text-muted group-open:inline">Hide</span>
+      </summary>
+      <div className="space-y-3 border-t border-success/20 px-5 py-4 text-[15px] leading-relaxed">
+        {paragraphs.map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+      </div>
+    </details>
   );
 }
 

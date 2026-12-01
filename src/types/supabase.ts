@@ -1982,6 +1982,7 @@ export type Database = {
           created_at: string
           id: string
           image_path: string | null
+          model_answer: string | null
           prompt: string
           published: boolean
           source_hash: string
@@ -1995,6 +1996,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_path?: string | null
+          model_answer?: string | null
           prompt: string
           published?: boolean
           source_hash: string
@@ -2008,6 +2010,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_path?: string | null
+          model_answer?: string | null
           prompt?: string
           published?: boolean
           source_hash?: string
