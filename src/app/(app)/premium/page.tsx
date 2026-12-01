@@ -18,8 +18,8 @@ import { PaymentLogo } from "@/components/premium/payment-logos";
 import { PricingCards } from "@/components/premium/pricing-cards";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteStats } from "@/lib/site-stats";
-import { CountUp } from "@/components/landing/count-up";
-import { Detail } from "@/components/landing/detail";
+import { HonestReceipt } from "@/components/premium/honest-receipt";
+import { ExamScreenDemo } from "@/components/premium/exam-screen-demo";
 
 export const metadata = {
   title: "Premium",
@@ -75,7 +75,6 @@ function Struck({ children }: { children: React.ReactNode }) {
   );
 }
 
-
 export default async function PremiumPage({
   searchParams,
 }: {
@@ -89,17 +88,10 @@ export default async function PremiumPage({
   const { data } = await supabase.from("tests").select("skill").eq("tier", "premium").eq("track", "regular");
   const premiumTests = (data ?? []).length;
 
-  // The library's real size (cached 1 h, null on failure). A zero is left out,
-  // and fewer than two figures hide the row: "0 tests" is worse than none.
+  // The library's real size (cached 1 h, null on failure: the receipt then
+  // drops the counts and the shelf strip hides).
   const stats = await getSiteStats();
-  const figures = stats
-    ? [
-        { n: stats.reading, label: "Reading tests" },
-        { n: stats.listening, label: "Listening tests" },
-        { n: stats.task2, label: "Task 2 questions" },
-        { n: stats.task1, label: "Task 1 charts" },
-      ].filter((f) => f.n > 0)
-    : [];
+  const libraryTests = stats ? stats.reading + stats.listening : 0;
 
   const active = !!profile && isPremiumActive(profile);
   const isAdmin = profile?.role === "admin";
@@ -154,8 +146,8 @@ export default async function PremiumPage({
         <h2 id="instead" className={`${EYEBROW} text-center`}>
           What we offer instead
         </h2>
-        <div className="mt-8 grid gap-12 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-border">
-          <div className="lg:pr-10">
+        <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-border">
+          <div className="min-w-0 lg:pr-10">
             <Offer n={1} title="Easy access to everything">
               More real IELTS-format practice than you can finish. Open any test, any time, as often as you
               like, and new tests arrive every week.
@@ -167,38 +159,17 @@ export default async function PremiumPage({
                 </>
               )}
             </Offer>
-            {figures.length >= 2 && (
-              <dl className="mt-6 grid grid-cols-2 border-t border-border" aria-label="The library today">
-                {figures.map((f, i) => (
-                  <div
-                    key={f.label}
-                    className={`flex flex-col-reverse justify-end px-3 py-5 text-center ${
-                      i % 2 === 1 ? "border-l border-border" : ""
-                    } ${i >= 2 ? "border-t border-border" : ""}`}
-                  >
-                    <dt className="mt-1 text-sm text-muted">{f.label}</dt>
-                    <dd className="font-display text-4xl font-semibold tabular-nums tracking-[-0.02em]">
-                      <CountUp value={f.n} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            <div className="mt-6">
+              <HonestReceipt stats={stats} premiumTests={premiumTests} />
+            </div>
           </div>
-          <div className="lg:pl-10">
+          <div className="min-w-0 lg:pl-10">
             <Offer n={2} title="The real exam screen">
               Every test runs on the same computer-delivered screen as the real exam: the timer, highlighting
-              and notes, the question navigator. Practise on it enough, and on test day nothing is new.
+              and notes, the question navigator. Don&rsquo;t take our word for it: try it below.
             </Offer>
             <div className="mt-6">
-              <Detail
-                name="player"
-                alt="The exam player: the timer in the top bar and a highlighted phrase in the reading passage with its Note and Highlight menu."
-                x={0}
-                y={0.035}
-                zoom={1.8}
-                frameWidth={460}
-              />
+              <ExamScreenDemo />
             </div>
           </div>
         </div>
@@ -216,6 +187,7 @@ export default async function PremiumPage({
           premiumTests={premiumTests}
           providers={providers}
           initialBuy={initialBuy}
+          libraryTests={libraryTests}
         />
       </div>
 
@@ -358,8 +330,9 @@ export default async function PremiumPage({
       {/* Closing line: back to the prices, never a direct Telegram link (Premium prompts stay on /premium). */}
       <section aria-label="Get Premium" className="border-t border-border pt-10 text-center">
         <p className="text-balance text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
-          No predictions. <span className="text-primary">Just practice.</span>
+          The library, <span className="text-primary">and the exam screen.</span>
         </p>
+        <p className="mt-2 text-muted">That&rsquo;s the whole offer, and it&rsquo;s enough.</p>
         <a
           href="#prices"
           className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-premium-gradient px-6 py-3 font-semibold text-white shadow-sm hover:opacity-95"
