@@ -461,6 +461,12 @@ function Requests({
                     {r.email} · <span className="font-medium text-foreground">{r.mock_title}</span>
                   </p>
                   {r.message && <p className="mt-1 text-sm italic text-muted">“{r.message}”</p>}
+                  {r.retake && (
+                    <p className="mt-1 text-xs font-medium text-primary">
+                      Retake
+                      {r.previous_overall != null ? ` · previous overall ${r.previous_overall.toFixed(1)}` : ""}
+                    </p>
+                  )}
                   <p className="mt-1 text-xs text-muted" title={tashkent(r.created_at)}>
                     asked {timeAgo(r.created_at)}
                   </p>
@@ -469,7 +475,14 @@ function Requests({
                   <Button
                     className="h-10 flex-1 sm:flex-none"
                     disabled={busy}
-                    onClick={() => run(() => approveMockRequest(r.id), `${r.name || r.email} can now sit ${r.mock_title}.`)}
+                    onClick={() =>
+                      run(
+                        () => approveMockRequest(r.id),
+                        r.retake
+                          ? `${r.name || r.email} can sit ${r.mock_title} again.`
+                          : `${r.name || r.email} can now sit ${r.mock_title}.`,
+                      )
+                    }
                   >
                     <Check className="h-4 w-4" /> Approve
                   </Button>
@@ -589,7 +602,10 @@ function Requests({
               <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{r.name || r.email || "A student"}</p>
-                  <p className="text-xs text-muted">{r.mock_title}</p>
+                  <p className="text-xs text-muted">
+                    {r.mock_title}
+                    {r.retake ? " · retake" : ""}
+                  </p>
                 </div>
                 <span
                   title={tashkent(r.decided_at)}
@@ -1018,7 +1034,10 @@ function Results({
 function StudentCell({ a, onHistory }: { a: AdminAttemptSummary; onHistory: (email: string) => void }) {
   return (
     <div className="min-w-0">
-      <p className="font-medium">{a.student_name || a.student_email || "Student"}</p>
+      <p className="font-medium">
+        {a.student_name || a.student_email || "Student"}
+        {a.attempt_no > 1 ? ` · sitting ${a.attempt_no}` : ""}
+      </p>
       <p className="break-all text-xs text-muted">
         {a.student_email}
         {!a.user_id && " · account deleted"}
@@ -1346,7 +1365,7 @@ function Mocks({
                     onClick={() => {
                       if (
                         !confirm(
-                          `Reopen the session for "${m.title}"?\n\nApproved students who haven't started can start again (they are notified), and you can give out new places. Students who already submitted keep their results and cannot retake it.\n\nPapers, prompts and times stay locked.`,
+                          `Reopen the session for "${m.title}"?\n\nApproved students who haven't started can start again (they are notified), and you can give out new places. Students who already submitted keep their results. A retake is a new request you approve, not a reopen.\n\nPapers, prompts and times stay locked.`,
                         )
                       )
                         return;

@@ -42,6 +42,7 @@ import {
   recordSelfTest,
   rejectRequest,
   releaseAttempt,
+  resetAttempt,
   removeTask1Image,
   reopenMockSession,
   reprofilePaper,
@@ -343,15 +344,17 @@ async function notifyWritingIn(user: { id: string; email?: string | null }, mock
   if (attemptId) after(() => emailMockReceipt(attemptId));
 }
 
-/** The caller's attempt on a mock, for the emailers (service-role read). */
+/** The sitting just handed in: the highest attempt_no. Two rows make maybeSingle fail. */
 async function attemptIdFor(userId: string, mockId: string): Promise<string | null> {
-  const { data } = await createAdminClient()
+  const { data, error } = await createAdminClient()
     .from("mock_attempts")
     .select("id")
     .eq("user_id", userId)
     .eq("mock_id", mockId)
-    .maybeSingle();
-  return (data as { id: string } | null)?.id ?? null;
+    .order("attempt_no", { ascending: false })
+    .limit(1);
+  if (error) return null;
+  return ((data as { id: string }[] | null) ?? [])[0]?.id ?? null;
 }
 
 /** Writing v3: a tab/app switch or a big paste. Three hand the writing in. */
@@ -429,6 +432,19 @@ export async function cancelMockAttempt(attemptId: string): Promise<MockAdminRes
   return guarded("cancel", async () => {
     const res = await cancelAttempt(attemptId);
     if (res.ok) refreshAdmin();
+    return res;
+  });
+}
+
+/** Clears an in-progress sitting back to the start. A finished sitting is not touched. */
+export async function resetMockAttempt(attemptId: string): Promise<MockAdminResult> {
+  return guarded("reset", async () => {
+    const res = await resetAttempt(attemptId);
+    if (res.ok) {
+      refreshAdmin();
+      if (res.mockId) refreshStudent(res.mockId);
+      revalidatePath(`/admin/mocks/attempts/${attemptId}`);
+    }
     return res;
   });
 }

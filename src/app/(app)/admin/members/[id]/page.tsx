@@ -288,7 +288,10 @@ function MocksTab({ s }: { s: S360 }) {
     <Table head={["Mock", "Status", "L", "R", "W", "Overall", "Submitted", ""]}>
       {s.mocks.map((m) => (
         <tr key={m.id}>
-          <td className="font-medium">{m.title}</td>
+          <td className="font-medium">
+            {m.title}
+            {m.attempt_no > 1 ? ` · sitting ${m.attempt_no}` : ""}
+          </td>
           <td>
             <Badge tone={m.status === "released" ? "success" : m.status === "submitted" ? "warning" : "neutral"}>
               {m.status.replace("_", " ")}

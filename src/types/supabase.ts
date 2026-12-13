@@ -451,6 +451,7 @@ export type Database = {
         Row: {
           approved_at: string
           approved_by: string | null
+          attempt_no: number
           created_at: string
           graded_at: string | null
           graded_by: string | null
@@ -490,6 +491,7 @@ export type Database = {
           released_at: string | null
           released_by: string | null
           request_id: string | null
+          reset_gen: number
           result_email_error: string | null
           result_email_sent_at: string | null
           result_email_status: string | null
@@ -520,6 +522,7 @@ export type Database = {
         Insert: {
           approved_at?: string
           approved_by?: string | null
+          attempt_no?: number
           created_at?: string
           graded_at?: string | null
           graded_by?: string | null
@@ -559,6 +562,7 @@ export type Database = {
           released_at?: string | null
           released_by?: string | null
           request_id?: string | null
+          reset_gen?: number
           result_email_error?: string | null
           result_email_sent_at?: string | null
           result_email_status?: string | null
@@ -589,6 +593,7 @@ export type Database = {
         Update: {
           approved_at?: string
           approved_by?: string | null
+          attempt_no?: number
           created_at?: string
           graded_at?: string | null
           graded_by?: string | null
@@ -628,6 +633,7 @@ export type Database = {
           released_at?: string | null
           released_by?: string | null
           request_id?: string | null
+          reset_gen?: number
           result_email_error?: string | null
           result_email_sent_at?: string | null
           result_email_status?: string | null

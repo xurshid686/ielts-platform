@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, BookOpen, Headphones, PenLine } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
-import { getReleasedDetail } from "@/lib/mock";
+import { getReleasedDetail, liveSittingStatus } from "@/lib/mock";
 import { getStudentMockFeedback } from "@/lib/writing-ai";
 import { AiFeedbackCard } from "@/components/writing/ai-feedback-card";
 import { Card } from "@/components/ui/card";
@@ -17,7 +17,10 @@ export const metadata = { title: "Mock result" };
 export default async function MockResultPage({ params }: { params: Promise<{ mockId: string }> }) {
   const { mockId } = await params;
   const profile = await requireProfile();
-  const detail = await getReleasedDetail(profile.id, mockId);
+  const [detail, live] = await Promise.all([
+    getReleasedDetail(profile.id, mockId),
+    liveSittingStatus(profile.id, mockId),
+  ]);
   if (!detail) redirect(`/mock/${mockId}`);
 
   const { attempt: a, mock } = detail;
@@ -31,6 +34,15 @@ export default async function MockResultPage({ params }: { params: Promise<{ moc
       <Link href="/mock" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> All mocks
       </Link>
+
+      {live && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p>You have a new place on this mock. This result stays.</p>
+          <Link href={`/mock/${mockId}`} className="font-medium text-primary hover:underline">
+            {live === "in_progress" ? "Continue" : "Sit again"}
+          </Link>
+        </Card>
+      )}
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>

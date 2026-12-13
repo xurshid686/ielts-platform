@@ -21,7 +21,7 @@ export default async function MockOverviewPage({ params }: { params: Promise<{ m
 
   // No place on this mock: the list page is where a student requests one.
   if (!found) redirect("/mock");
-  const { mock, attempt } = found;
+  const { mock, attempt, priorReleased } = found;
   if (attempt.status === "released") redirect(`/mock/${mockId}/result`);
 
   const current = nextSection(attempt);
@@ -46,6 +46,11 @@ export default async function MockOverviewPage({ params }: { params: Promise<{ m
         </p>
         <h1 className="mt-1 text-2xl font-bold">{mock.title}</h1>
         {mock.description && <p className="mt-1 text-sm text-muted">{mock.description}</p>}
+        {priorReleased && (
+          <Link href={`/mock/${mockId}/result`} className="mt-2 inline-flex text-sm font-medium text-primary hover:underline">
+            Previous result{priorReleased.overall != null ? ` · Overall ${priorReleased.overall.toFixed(1)}` : ""}
+          </Link>
+        )}
       </header>
 
       {attempt.status === "approved" && mock.session_state === "waiting" && (

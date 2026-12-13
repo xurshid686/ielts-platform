@@ -36,6 +36,7 @@ import { SendResultEmail } from "@/components/admin/send-result-email";
 import { SendResultSms } from "@/components/admin/send-result-sms";
 import { getResultSmsStatus } from "@/lib/mock-sms";
 import { formatUzPhone } from "@/lib/sms/format";
+import { ResetSittingButton } from "@/components/admin/reset-sitting";
 
 export const metadata = { title: "Mock attempt" };
 
@@ -125,12 +126,18 @@ export default async function AdminMockAttemptPage({
           <h1 className="mt-1 text-2xl font-bold tracking-tight">{a.student_name || a.student_email || "Student"}</h1>
           <p className="break-all text-sm text-muted">
             {a.student_email}
-            {!a.user_id && " · account deleted (record kept)"} · {mock?.title ?? "(deleted mock)"}
+            {!a.user_id && " · account deleted (record kept)"}
+            {a.attempt_no > 1 ? ` · sitting ${a.attempt_no}` : ""} · {mock?.title ?? "(deleted mock)"}
           </p>
         </div>
-        <div className="rounded-2xl border border-primary/30 bg-primary/5 px-6 py-3 text-center">
-          <p className="text-xs text-muted">Overall</p>
-          <p className="text-4xl font-extrabold tabular-nums text-primary">{fmt(a.overall_band)}</p>
+        <div className="flex flex-col items-end gap-3">
+          {a.status === "in_progress" && (
+            <ResetSittingButton attemptId={a.id} student={a.student_name || a.student_email || "this student"} />
+          )}
+          <div className="rounded-2xl border border-primary/30 bg-primary/5 px-6 py-3 text-center">
+            <p className="text-xs text-muted">Overall</p>
+            <p className="text-4xl font-extrabold tabular-nums text-primary">{fmt(a.overall_band)}</p>
+          </div>
         </div>
       </header>
 

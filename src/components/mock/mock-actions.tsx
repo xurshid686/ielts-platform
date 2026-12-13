@@ -13,21 +13,25 @@ import { UzPhoneInput, uzLocalIsValid } from "@/components/uz-phone-input";
 /**
  * "Request this mock" — or the state of a request already sent.
  * Hand-rolled overlay in the house style (there is no dialog library here).
- * Premium members get "Join this mock" instead: a place at once, no request.
+ * Premium members get "Join this mock" for a FIRST place. A retake is always
+ * a request, including for Premium: self-join must not skip the teacher.
  */
 export function MockRequestButton({
   mockId,
   mockTitle,
   status,
   isPremium = false,
+  intent = "place",
 }: {
   mockId: string;
   mockTitle: string;
   status: MockRequestStatus | null;
   isPremium?: boolean;
+  /** "retake" is shown only after a sitting is finished. */
+  intent?: "place" | "retake";
 }) {
-  if (isPremium) return <MockJoinButton mockId={mockId} />;
-  return <RequestFlow mockId={mockId} mockTitle={mockTitle} status={status} />;
+  if (intent === "place" && isPremium) return <MockJoinButton mockId={mockId} />;
+  return <RequestFlow mockId={mockId} mockTitle={mockTitle} status={status} intent={intent} />;
 }
 
 /** Premium: one click takes the place. The server re-checks the membership. */
@@ -73,15 +77,17 @@ function BuyPremiumLink() {
   );
 }
 
-/** Free members: buy Premium (and join instantly) or request a place. */
+/** Free members: buy Premium (and join instantly) or request a place. A retake skips the upsell. */
 function RequestFlow({
   mockId,
   mockTitle,
   status,
+  intent,
 }: {
   mockId: string;
   mockTitle: string;
   status: MockRequestStatus | null;
+  intent: "place" | "retake";
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -89,6 +95,7 @@ function RequestFlow({
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const retake = intent === "retake";
 
   if (status === "pending" || sent) {
     return (
@@ -97,9 +104,13 @@ function RequestFlow({
           <p className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-muted">
             <Clock className="h-4 w-4" /> Waiting for approval
           </p>
-          <BuyPremiumLink />
+          {!retake && <BuyPremiumLink />}
         </div>
-        <p className="text-xs text-muted">Premium members join instantly — no approval needed.</p>
+        <p className="text-xs text-muted">
+          {retake
+            ? "Your teacher approves the retake. The result you already have stays."
+            : "Premium members join instantly — no approval needed."}
+        </p>
       </div>
     );
   }
@@ -118,16 +129,18 @@ function RequestFlow({
     });
   }
 
+  const askLabel = status === "rejected" ? "Ask again" : retake ? "Ask to retake" : "Request this mock";
+
   return (
     <>
       <div className="flex flex-col items-start gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <BuyPremiumLink />
+          {!retake && <BuyPremiumLink />}
           <Button variant="outline" onClick={() => setOpen(true)}>
-            {status === "rejected" ? "Ask again" : "Request this mock"}
+            {askLabel}
           </Button>
         </div>
-        <p className="text-xs text-muted">Premium members join instantly — no approval needed.</p>
+        {!retake && <p className="text-xs text-muted">Premium members join instantly — no approval needed.</p>}
         {status === "rejected" && (
           <p className="text-xs text-muted">Your last request was not approved. You can ask again.</p>
         )}
@@ -143,16 +156,17 @@ function RequestFlow({
             >
               <X className="h-4 w-4" />
             </button>
-            <h2 className="pr-6 font-semibold">Request “{mockTitle}”</h2>
+            <h2 className="pr-6 font-semibold">{retake ? "Ask to retake" : "Request"} “{mockTitle}”</h2>
             <p className="mt-1 text-sm text-muted">
-              Your teacher approves each place. Tell them who you are or which group you are in —
-              optional.
+              {retake
+                ? "Your teacher approves each retake. The result you already have stays. A short note is optional."
+                : "Your teacher approves each place. Tell them who you are or which group you are in — optional."}
             </p>
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value.slice(0, MAX_REQUEST_MESSAGE))}
               rows={4}
-              placeholder="e.g. I'm in the Monday 6pm group"
+              placeholder={retake ? "e.g. I would like to sit it again" : "e.g. I'm in the Monday 6pm group"}
               className="mt-3 w-full resize-none rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm outline-none focus:border-primary"
             />
             <p className="mt-1 text-right text-xs tabular-nums text-muted">

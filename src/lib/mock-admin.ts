@@ -66,25 +66,54 @@ export type AdminRequest = RequestRow & {
   name: string | null;
   email: string | null;
   mock_title: string;
+  /** True when this student already has a finished sitting of this mock. */
+  retake: boolean;
+  /** Overall of their latest released sitting, when one exists. */
+  previous_overall: number | null;
 };
 
 async function decorateRequests(reqs: RequestRow[]): Promise<AdminRequest[]> {
   if (!reqs.length) return [];
   const client = db();
-  const [profs, mocks] = await Promise.all([
-    client.from("profiles").select("id, name, email").in("id", [...new Set(reqs.map((r) => r.user_id))]),
-    client.from("mocks").select("id, title").in("id", [...new Set(reqs.map((r) => r.mock_id))]),
+  const userIds = [...new Set(reqs.map((r) => r.user_id))];
+  const mockIds = [...new Set(reqs.map((r) => r.mock_id))];
+  const [profs, mocks, attempts] = await Promise.all([
+    client.from("profiles").select("id, name, email").in("id", userIds),
+    client.from("mocks").select("id, title").in("id", mockIds),
+    client
+      .from("mock_attempts")
+      .select("user_id, mock_id, status, overall_band, attempt_no")
+      .in("user_id", userIds)
+      .in("mock_id", mockIds),
   ]);
   const who = new Map(
     rows<{ id: string; name: string | null; email: string | null }>(must("profiles", profs)).map((p) => [p.id, p]),
   );
   const title = new Map(rows<{ id: string; title: string }>(must("mocks", mocks)).map((m) => [m.id, m.title]));
-  return reqs.map((r) => ({
-    ...r,
-    name: who.get(r.user_id)?.name ?? null,
-    email: who.get(r.user_id)?.email ?? null,
-    mock_title: title.get(r.mock_id) ?? "(deleted mock)",
-  }));
+  type Prior = { user_id: string | null; mock_id: string; status: string; overall_band: unknown; attempt_no: number };
+  const finished = new Map<string, { retake: boolean; previous_overall: number | null; released_no: number }>();
+  for (const a of rows<Prior>(must("request attempts", attempts))) {
+    if (!a.user_id || (a.status !== "submitted" && a.status !== "released")) continue;
+    const key = `${a.user_id}:${a.mock_id}`;
+    const cur = finished.get(key) ?? { retake: false, previous_overall: null, released_no: -1 };
+    cur.retake = true;
+    if (a.status === "released" && a.attempt_no > cur.released_no) {
+      cur.released_no = a.attempt_no;
+      cur.previous_overall = num(a.overall_band);
+    }
+    finished.set(key, cur);
+  }
+  return reqs.map((r) => {
+    const prior = finished.get(`${r.user_id}:${r.mock_id}`);
+    return {
+      ...r,
+      name: who.get(r.user_id)?.name ?? null,
+      email: who.get(r.user_id)?.email ?? null,
+      mock_title: title.get(r.mock_id) ?? "(deleted mock)",
+      retake: prior?.retake ?? false,
+      previous_overall: prior?.previous_overall ?? null,
+    };
+  });
 }
 
 const REQUEST_COLS = "id, user_id, mock_id, status, message, created_at, decided_at";
@@ -364,6 +393,8 @@ export type AdminAttemptSummary = {
   student_name: string | null;
   student_email: string | null;
   mock_id: string;
+  /** 1 on a first place. Higher once a retake has been approved (0083). */
+  attempt_no: number;
   mock_title: string;
   status: string;
   stage: AdminStage;
@@ -385,7 +416,7 @@ export type AdminAttemptSummary = {
 };
 
 const SUMMARY_COLS =
-  "id, user_id, student_name, student_email, mock_id, status, approved_at, started_at, listening_submitted_at, reading_submitted_at, writing_started_at, writing_saved_at, writing_submitted_at, submitted_at, released_at, listening_band, reading_band, writing_band, overall_band, listening_started_at, reading_started_at, listening_minutes, reading_minutes, integrity, result_email_sent_at, result_email_error, result_email_status, receipt_email_sent_at";
+  "id, user_id, student_name, student_email, mock_id, attempt_no, status, approved_at, started_at, listening_submitted_at, reading_submitted_at, writing_started_at, writing_saved_at, writing_submitted_at, submitted_at, released_at, listening_band, reading_band, writing_band, overall_band, listening_started_at, reading_started_at, listening_minutes, reading_minutes, integrity, result_email_sent_at, result_email_error, result_email_status, receipt_email_sent_at";
 
 type SummaryRow = Omit<
   AdminAttemptSummary,
@@ -1040,14 +1071,34 @@ export async function setMockVideo(
 
 type PlaceResult = { ok: true; alreadyHad: boolean } | { ok: false; error: string };
 
+function isLiveAttempt(status: string): boolean {
+  return status === "approved" || status === "in_progress";
+}
+
+/** Every sitting this student has on this mock, newest number first. */
+async function existingSittings(
+  userId: string,
+  mockId: string,
+): Promise<{ ok: true; rows: { attempt_no: number; status: string }[] } | { ok: false; error: string }> {
+  const { data, error } = await db()
+    .from("mock_attempts")
+    .select("attempt_no, status")
+    .eq("user_id", userId)
+    .eq("mock_id", mockId)
+    .order("attempt_no", { ascending: false });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, rows: rows<{ attempt_no: number; status: string }>(data) };
+}
+
 /**
  * Gives a student a place. The 0051 trigger closes their pending request for
  * this mock in the same transaction, so a direct grant can no longer leave a
  * request "waiting" for someone who is already in.
  *
- * A second grant for a student who already has a place is NOT an error for the
- * caller's purposes — it reconciles (returns alreadyHad) so a retried approval
- * converges instead of failing forever.
+ * A second LIVE place is NOT an error for the caller's purposes — it reconciles
+ * (returns alreadyHad) so a retried approval converges instead of failing
+ * forever. A finished sitting does not count as already having a place: the
+ * next approval is attempt_no + 1, and the finished row stays.
  */
 async function createAttempt(
   userId: string,
@@ -1056,17 +1107,22 @@ async function createAttempt(
   adminId: string | null,
 ): Promise<PlaceResult> {
   const client = db();
-  const [mock, profRes] = await Promise.all([
+  const [mock, profRes, prior] = await Promise.all([
     getMock(mockId),
     client.from("profiles").select("name, email").eq("id", userId).maybeSingle(),
+    existingSittings(userId, mockId),
   ]);
   if (!mock) return { ok: false, error: "That mock no longer exists." };
+  if (!prior.ok) return prior;
+  if (prior.rows.some((r) => isLiveAttempt(r.status))) return { ok: true, alreadyHad: true };
   if (mock.session_state === "closed") {
     return { ok: false, error: "This mock's session has ended. Reopen it to give this student a place." };
   }
   const issues = await issuesFor(mock);
   if (issues.length) return { ok: false, error: `This mock isn't ready: ${issues.join(" ")}` };
   const prof = (profRes.data as { name?: string | null; email?: string | null } | null) ?? {};
+  const attemptNo = (prior.rows[0]?.attempt_no ?? 0) + 1;
+  const retake = attemptNo > 1;
 
   const { error } = await client.from("mock_attempts").insert({
     user_id: userId,
@@ -1074,6 +1130,7 @@ async function createAttempt(
     student_email: prof.email ?? null,
     mock_id: mockId,
     request_id: requestId,
+    attempt_no: attemptNo,
     approved_by: adminId,
     listening_test_id: mock.listening_test_id,
     reading_test_id: mock.reading_test_id,
@@ -1084,6 +1141,7 @@ async function createAttempt(
     writing_task1_image_path: mock.writing_task1_image_path,
   });
   if (error) {
+    // The live-place index, or two approvals that both picked the same number.
     if (error.code === "23505") return { ok: true, alreadyHad: true };
     return { ok: false, error: error.message };
   }
@@ -1091,8 +1149,10 @@ async function createAttempt(
   const { error: noteErr } = await client.from("notifications").insert({
     user_id: userId,
     type: "mock_access",
-    title: "Mock exam approved",
-    body: `You can now sit "${mock.title}". Open the Mock section when you are ready — you get one attempt.`,
+    title: retake ? "Mock retake approved" : "Mock exam approved",
+    body: retake
+      ? `You can sit "${mock.title}" again. Open the Mock section when the session is open. Your previous result stays.`
+      : `You can now sit "${mock.title}". Open the Mock section when you are ready — you get one attempt.`,
     data: { href: `/mock/${mockId}` },
   });
   if (noteErr) console.error("[mock] approval notification failed", noteErr.message);
@@ -1150,23 +1210,36 @@ export async function grantByEmail(email: string, mockId: string, adminId: strin
   if (error) return { ok: false, error: error.message };
   const target = data as { id: string } | null;
   if (!target) return { ok: false, error: "No user found with that email." };
+  // A direct grant is a first place. A retake is the student's request.
+  const existing = await existingSittings(target.id, mockId);
+  if (!existing.ok) return existing;
+  if (existing.rows.length) return { ok: false, error: "That student already has a place on this mock." };
   const placed = await createAttempt(target.id, mockId, null, adminId);
   if (!placed.ok) return placed;
   return placed.alreadyHad ? { ok: false, error: "That student already has a place on this mock." } : { ok: true };
 }
 
 /**
- * A PREMIUM member takes a place themselves — no request, no approval (owner,
- * 2026-09-18). The caller (joinMock) has already checked the session and the
- * membership; this only gives the place, through the same createAttempt as an
- * approval, so the snapshots, readiness check and notification cannot drift.
- * Everything after the place — session start, one attempt, release — is unchanged.
+ * A PREMIUM member takes a FIRST place themselves — no request, no approval
+ * (owner, 2026-09-18). A retake cannot skip approval this way: once any sitting
+ * exists and none of them is still live, they have to ask. A second click while
+ * the place is still live stays a success, so the button can be pressed twice.
  */
 export async function selfJoinMock(userId: string, mockId: string): Promise<LibResult> {
   if (!UUID.test(mockId)) return { ok: false, error: "That mock isn't available." };
   const mock = await getMock(mockId);
   if (!mock || !mock.published) return { ok: false, error: "That mock isn't available." };
   if (mock.session_state === "closed") return { ok: false, error: "This mock's session has ended." };
+  const existing = await existingSittings(userId, mockId);
+  if (!existing.ok) {
+    console.error(`[mock] self-join refused for ${mockId}: ${existing.error}`);
+    return { ok: false, error: "This mock isn't ready yet. Try again later." };
+  }
+  const live = existing.rows.some((r) => isLiveAttempt(r.status));
+  const finished = existing.rows.some((r) => r.status === "submitted" || r.status === "released");
+  if (finished && !live) {
+    return { ok: false, error: "You already have a place on this mock. To sit it again, ask your teacher." };
+  }
   const placed = await createAttempt(userId, mockId, null, null);
   if (!placed.ok) {
     // createAttempt's wording is written for the owner; keep the details out of a student's view.
@@ -1187,6 +1260,117 @@ export async function cancelAttempt(attemptId: string): Promise<LibResult> {
   if (error) return { ok: false, error: error.message };
   if (!data?.length) return { ok: false, error: "That student has already started, so the attempt is kept." };
   return { ok: true };
+}
+
+/**
+ * Clears one in-progress sitting back to a clean approved place. Same row,
+ * same papers, same timers. A submitted or released sitting is left alone —
+ * that student asks for a retake instead.
+ *
+ * Writing AI checks for this attempt go too, or the next writing would be
+ * blocked by "a check is already running". Checks are deleted only after we
+ * have seen the row is still in progress, and before the status changes, so a
+ * failed delete can be retried.
+ */
+export async function resetAttempt(attemptId: string): Promise<LibResult & { mockId?: string }> {
+  if (!UUID.test(attemptId)) return { ok: false, error: "That attempt no longer exists." };
+  const client = db();
+  const { data, error } = await client
+    .from("mock_attempts")
+    .select("id, status, mock_id, reset_gen")
+    .eq("id", attemptId)
+    .maybeSingle();
+  if (error) return { ok: false, error: error.message };
+  const row = data as { id: string; status: string; mock_id: string; reset_gen: number | null } | null;
+  if (!row) return { ok: false, error: "That attempt no longer exists." };
+  if (row.status !== "in_progress") {
+    return { ok: false, error: "That sitting is no longer in progress, so it was not reset." };
+  }
+
+  const checkErr = await deleteMockChecks(attemptId);
+  if (checkErr) return { ok: false, error: checkErr };
+
+  const { data: updated, error: upErr } = await client
+    .from("mock_attempts")
+    .update({ ...CLEARED_SITTING, reset_gen: (Number(row.reset_gen) || 0) + 1 })
+    .eq("id", attemptId)
+    .eq("status", "in_progress")
+    .select("id, mock_id");
+  if (upErr) return { ok: false, error: upErr.message };
+  const saved = (updated as { id: string; mock_id: string }[] | null) ?? [];
+  if (!saved.length) {
+    return { ok: false, error: "That sitting changed before the reset finished. Refresh and try again." };
+  }
+  return { ok: true, mockId: saved[0].mock_id };
+}
+
+/** Everything a reset wipes. The place itself — who, which papers, which timers — stays. */
+const CLEARED_SITTING: TablesUpdate<"mock_attempts"> = {
+  status: "approved",
+  started_at: null,
+  listening_answers: null,
+  listening_raw: null,
+  listening_total: null,
+  listening_band: null,
+  listening_submitted_at: null,
+  listening_started_at: null,
+  listening_draft: null,
+  listening_audio_pos: null,
+  listening_key: null,
+  listening_video_pos: null,
+  listening_video_started_at: null,
+  listening_video_done_at: null,
+  reading_answers: null,
+  reading_raw: null,
+  reading_total: null,
+  reading_band: null,
+  reading_submitted_at: null,
+  reading_started_at: null,
+  reading_draft: null,
+  reading_key: null,
+  reading_video_pos: null,
+  reading_video_started_at: null,
+  reading_video_done_at: null,
+  writing_task1_prompt: null,
+  writing_task2_prompt: null,
+  writing_task1: null,
+  writing_task2: null,
+  writing_started_at: null,
+  writing_saved_at: null,
+  writing_submitted_at: null,
+  writing_task1_band: null,
+  writing_task2_band: null,
+  writing_band: null,
+  writing_feedback: null,
+  graded_at: null,
+  graded_by: null,
+  overall_band: null,
+  submitted_at: null,
+  released_at: null,
+  released_by: null,
+  writing_video_pos: null,
+  writing_video_started_at: null,
+  writing_video_done_at: null,
+  integrity: {},
+  integrity_rev: 0,
+  result_email_sent_at: null,
+  result_email_to: null,
+  result_email_error: null,
+  result_email_status: null,
+  receipt_email_sent_at: null,
+};
+
+/** writing_ai_checks is not in the generated types yet. Same loose handle as writing-ai.ts. */
+async function deleteMockChecks(attemptId: string): Promise<string | null> {
+  const loose = db() as unknown as {
+    from: (table: string) => {
+      delete: () => {
+        eq: (column: string, value: string) => Promise<{ error: { message: string } | null }>;
+      };
+    };
+  };
+  const { error } = await loose.from("writing_ai_checks").delete().eq("mock_attempt_id", attemptId);
+  return error?.message ?? null;
 }
 
 // ---------------------------------------------------------- grade + release

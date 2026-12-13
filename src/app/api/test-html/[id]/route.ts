@@ -63,7 +63,12 @@ export async function GET(
       const sitting = access.userId && attemptParam ? await findMockSitting(access.userId, id, attemptParam) : null;
       if (!sitting) return new Response("Not found", { status: 404 });
       mock = {
-        namespace: `mock:${sitting.attemptId}:${sitting.section}:`,
+        // reset_gen stays out of the key until a teacher reset, so a sitting
+        // already in progress keeps the browser state it saved under the old key.
+        namespace:
+          sitting.resetGen > 0
+            ? `mock:${sitting.attemptId}:${sitting.section}:${sitting.resetGen}:`
+            : `mock:${sitting.attemptId}:${sitting.section}:`,
         section: sitting.section,
         origin: publicOrigin(req),
         selftest: false,

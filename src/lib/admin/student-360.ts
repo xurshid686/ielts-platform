@@ -73,6 +73,7 @@ export type S360 = {
     id: string;
     title: string;
     status: string;
+    attempt_no: number;
     listening_band: number | null;
     reading_band: number | null;
     writing_band: number | null;
@@ -141,7 +142,7 @@ export async function loadStudent360(id: string): Promise<S360 | null> {
     c.from("results").select("submitted_at").eq("user_id", id).gte("submitted_at", new Date(Date.now() - 370 * 86400000).toISOString()).limit(1000),
     c
       .from("mock_attempts")
-      .select("id, status, listening_band, reading_band, writing_band, overall_band, submitted_at, released_at, created_at, mocks(title)")
+      .select("id, status, attempt_no, listening_band, reading_band, writing_band, overall_band, submitted_at, released_at, created_at, mocks(title)")
       .eq("user_id", id)
       .order("created_at", { ascending: false }),
     c
@@ -215,6 +216,7 @@ export async function loadStudent360(id: string): Promise<S360 | null> {
       id: String(m.id),
       title: title(m.mocks),
       status: String(m.status),
+      attempt_no: Number(m.attempt_no ?? 1),
       listening_band: m.listening_band as number | null,
       reading_band: m.reading_band as number | null,
       writing_band: m.writing_band as number | null,

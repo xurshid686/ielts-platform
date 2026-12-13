@@ -89,6 +89,8 @@ export type AttemptRow = {
   student_email: string | null;
   mock_id: string;
   request_id: string | null;
+  /** 1 for the first place, then 2, 3, … for each approved retake (0083). */
+  attempt_no: number;
   status: MockAttemptStatus;
   approved_at: string;
   started_at: string | null;
@@ -152,7 +154,7 @@ export type AttemptRow = {
 };
 
 export const ATTEMPT_COLS =
-  "id, user_id, student_name, student_email, mock_id, request_id, status, approved_at, started_at, listening_test_id, reading_test_id, listening_answers, listening_raw, listening_total, listening_band, listening_submitted_at, reading_answers, reading_raw, reading_total, reading_band, reading_submitted_at, writing_task1_prompt, writing_task2_prompt, writing_task1, writing_task2, writing_started_at, writing_saved_at, writing_submitted_at, writing_task1_band, writing_task2_band, writing_band, writing_feedback, graded_at, overall_band, submitted_at, released_at, created_at, writing_minutes, writing_task1_image_path, listening_key, reading_key, listening_started_at, reading_started_at, listening_minutes, reading_minutes, listening_draft, reading_draft, listening_audio_pos, integrity, result_email_sent_at, result_email_to, result_email_error, receipt_email_sent_at, listening_video_pos, listening_video_started_at, listening_video_done_at, reading_video_pos, reading_video_started_at, reading_video_done_at, writing_video_pos, writing_video_started_at, writing_video_done_at";
+  "id, user_id, student_name, student_email, mock_id, request_id, attempt_no, status, approved_at, started_at, listening_test_id, reading_test_id, listening_answers, listening_raw, listening_total, listening_band, listening_submitted_at, reading_answers, reading_raw, reading_total, reading_band, reading_submitted_at, writing_task1_prompt, writing_task2_prompt, writing_task1, writing_task2, writing_started_at, writing_saved_at, writing_submitted_at, writing_task1_band, writing_task2_band, writing_band, writing_feedback, graded_at, overall_band, submitted_at, released_at, created_at, writing_minutes, writing_task1_image_path, listening_key, reading_key, listening_started_at, reading_started_at, listening_minutes, reading_minutes, listening_draft, reading_draft, listening_audio_pos, integrity, result_email_sent_at, result_email_to, result_email_error, receipt_email_sent_at, listening_video_pos, listening_video_started_at, listening_video_done_at, reading_video_pos, reading_video_started_at, reading_video_done_at, writing_video_pos, writing_video_started_at, writing_video_done_at";
 
 export type RequestRow = {
   id: string;
@@ -241,22 +243,66 @@ export function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+export type PriorReleased = { overall: number | null };
+
 export type StudentMockCard = {
   mock: { id: string; title: string; description: string | null; session_state: SessionState };
   request: { status: MockRequestStatus; created_at: string } | null;
   attempt: StudentAttempt | null;
+  /**
+   * A released sitting that is not the one `attempt` shows. The result page
+   * opens the latest released row, so this stays available while a newer
+   * sitting is live or waiting to be marked.
+   */
+  priorReleased: PriorReleased | null;
 };
 
 // ------------------------------------------------------------ student reads
 
-async function loadAttempt(userId: string, mockId: string): Promise<AttemptRow | null> {
-  const { data } = await db()
+function isLiveStatus(status: MockAttemptStatus): boolean {
+  return status === "approved" || status === "in_progress";
+}
+
+/** The live sitting if one exists, otherwise the highest attempt_no. */
+function pickCurrent(list: AttemptRow[]): AttemptRow | null {
+  if (!list.length) return null;
+  const live = list.filter((a) => isLiveStatus(a.status));
+  const pool = live.length ? live : list;
+  return pool.reduce((best, row) => (row.attempt_no > best.attempt_no ? row : best));
+}
+
+/** Latest released sitting other than the one the student is looking at now. */
+function pickPriorReleased(list: AttemptRow[], current: AttemptRow | null): PriorReleased | null {
+  if (!current || current.status === "released") return null;
+  let best: AttemptRow | null = null;
+  for (const row of list) {
+    if (row.status !== "released" || row.id === current.id) continue;
+    if (!best || row.attempt_no > best.attempt_no) best = row;
+  }
+  return best ? { overall: num(best.overall_band) } : null;
+}
+
+async function loadAttempts(userId: string, mockId: string): Promise<AttemptRow[]> {
+  const { data, error } = await db()
     .from("mock_attempts")
     .select(ATTEMPT_COLS)
     .eq("user_id", userId)
     .eq("mock_id", mockId)
-    .maybeSingle();
-  return (data as AttemptRow | null) ?? null;
+    .order("attempt_no", { ascending: false });
+  if (error) throw new Error(`[mock] attempts load failed: ${error.message}`);
+  return rows<AttemptRow>(data);
+}
+
+/**
+ * The sitting the section pages and submit write to.
+ *
+ * A live place (approved or in_progress) wins, so a retake does not land the
+ * student on the finished row. With no live place, this is the latest sitting.
+ * maybeSingle is wrong once two rows exist: PostgREST errors instead of
+ * returning one.
+ */
+async function loadAttempt(userId: string, mockId: string): Promise<AttemptRow | null> {
+  return pickCurrent(await loadAttempts(userId, mockId));
 }
 
 export async function getMock(mockId: string): Promise<MockRow | null> {
@@ -296,21 +342,29 @@ export async function listMocksForStudent(userId: string): Promise<StudentMockCa
       .order("created_at", { ascending: false }),
   ]);
 
-  const attempts = new Map(rows<AttemptRow>(attemptsRes.data).map((a) => [a.mock_id, a]));
+  if (attemptsRes.error) throw new Error(`[mock] attempts load failed: ${attemptsRes.error.message}`);
+  const byMock = new Map<string, AttemptRow[]>();
+  for (const a of rows<AttemptRow>(attemptsRes.data)) {
+    const list = byMock.get(a.mock_id);
+    if (list) list.push(a);
+    else byMock.set(a.mock_id, [a]);
+  }
   const latestRequest = new Map<string, RequestRow>();
   for (const r of rows<RequestRow>(requestsRes.data)) {
     if (!latestRequest.has(r.mock_id)) latestRequest.set(r.mock_id, r);
   }
 
   return rows<MockRow>(mocksRes.data)
-    .filter((m) => m.published || attempts.has(m.id))
+    .filter((m) => m.published || byMock.has(m.id))
     .map((m) => {
-      const a = attempts.get(m.id);
+      const list = byMock.get(m.id) ?? [];
+      const a = pickCurrent(list);
       const r = latestRequest.get(m.id);
       return {
         mock: { id: m.id, title: m.title, description: m.description, session_state: asSessionState(m.session_state) },
         request: r ? { status: r.status, created_at: r.created_at } : null,
         attempt: a ? toStudentAttempt(a) : null,
+        priorReleased: pickPriorReleased(list, a),
       };
     });
 }
@@ -319,10 +373,11 @@ export async function listMocksForStudent(userId: string): Promise<StudentMockCa
 export async function getStudentAttempt(
   userId: string,
   mockId: string,
-): Promise<{ mock: MockRow; attempt: StudentAttempt } | null> {
-  const [mock, attempt] = await Promise.all([getMock(mockId), loadAttempt(userId, mockId)]);
+): Promise<{ mock: MockRow; attempt: StudentAttempt; priorReleased: PriorReleased | null } | null> {
+  const [mock, attempts] = await Promise.all([getMock(mockId), loadAttempts(userId, mockId)]);
+  const attempt = pickCurrent(attempts);
   if (!mock || !attempt) return null;
-  return { mock, attempt: toStudentAttempt(attempt) };
+  return { mock, attempt: toStudentAttempt(attempt), priorReleased: pickPriorReleased(attempts, attempt) };
 }
 
 /**
@@ -354,14 +409,14 @@ export async function findMockSitting(
   userId: string,
   testId: string,
   attemptId?: string,
-): Promise<{ attemptId: string; section: "listening" | "reading" } | null> {
+): Promise<{ attemptId: string; section: "listening" | "reading"; resetGen: number } | null> {
   // testId is interpolated into a PostgREST or() filter below; only a uuid may reach it.
   if (!UUID.test(testId)) return null;
   if (attemptId !== undefined && !UUID.test(attemptId)) return null;
   let q = db()
     .from("mock_attempts")
     .select(
-      "id, status, listening_test_id, reading_test_id, listening_submitted_at, reading_submitted_at, writing_submitted_at, listening_started_at, reading_started_at, listening_minutes, reading_minutes",
+      "id, status, reset_gen, listening_test_id, reading_test_id, listening_submitted_at, reading_submitted_at, writing_submitted_at, listening_started_at, reading_started_at, listening_minutes, reading_minutes",
     )
     .eq("user_id", userId)
     .in("status", ["approved", "in_progress"])
@@ -380,15 +435,17 @@ export async function findMockSitting(
     reading_started_at: string | null;
     listening_minutes: number | null;
     reading_minutes: number | null;
+    reset_gen: number | null;
   }>(data)) {
     const section = nextSection(a);
+    const resetGen = Number(a.reset_gen ?? 0) || 0;
     if (section === "listening" && a.listening_test_id === testId) {
       if (a.listening_started_at && !isExpired(a.listening_started_at, a.listening_minutes ?? 40)) {
-        return { attemptId: a.id, section };
+        return { attemptId: a.id, section, resetGen };
       }
     } else if (section === "reading" && a.reading_test_id === testId) {
       if (a.reading_started_at && !isExpired(a.reading_started_at, a.reading_minutes ?? 60)) {
-        return { attemptId: a.id, section };
+        return { attemptId: a.id, section, resetGen };
       }
     }
   }
@@ -418,7 +475,9 @@ export async function submitRequest(
   const mock = await getMock(mockId);
   if (!mock || !mock.published) return { ok: false, error: "That mock isn't available." };
 
-  if (await loadAttempt(userId, mockId)) {
+  // A live place is the teacher's to reset. A finished sitting may ask again.
+  const current = await loadAttempt(userId, mockId);
+  if (current && current.status !== "submitted" && current.status !== "released") {
     return { ok: false, error: "You already have a place on this mock." };
   }
 
@@ -915,14 +974,19 @@ export async function submitSection(
  * clock has also expired the next render closes that one.
  */
 export async function finalizeExpiredSection(userId: string, mockId: string): Promise<boolean> {
-  // A select shape no other loader uses, so this read is never served from the memo.
-  const { data } = await db()
+  // A select shape no other loader uses, so this read is never served from the
+  // memo. Live only: a finished sitting must not be closed again, and two rows
+  // would make maybeSingle fail.
+  const { data, error } = await db()
     .from("mock_attempts")
     .select(`${ATTEMPT_COLS}, id`)
     .eq("user_id", userId)
     .eq("mock_id", mockId)
-    .maybeSingle();
-  const a = data as AttemptRow | null;
+    .in("status", ["approved", "in_progress"])
+    .order("attempt_no", { ascending: false })
+    .limit(1);
+  if (error) throw new Error(`[mock] expire check failed: ${error.message}`);
+  const a = ((data as AttemptRow[] | null) ?? [])[0] ?? null;
   if (!a || (a.status !== "approved" && a.status !== "in_progress")) return false;
   const section = nextSection(a);
   if (!section) return false;
@@ -1303,9 +1367,30 @@ export async function getReleasedDetail(
   userId: string,
   mockId: string,
 ): Promise<AttemptDetail | null> {
+  // Not loadAttempt: that prefers a newer live sitting, and this page must
+  // keep showing the latest released result beside it.
+  const { data, error } = await db()
+    .from("mock_attempts")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("mock_id", mockId)
+    .eq("status", "released")
+    .order("attempt_no", { ascending: false })
+    .limit(1);
+  if (error) throw new Error(`[mock] released load failed: ${error.message}`);
+  const id = ((data as { id: string }[] | null) ?? [])[0]?.id;
+  if (!id) return null;
+  return getAttemptDetail(id);
+}
+
+/** The open place, if this student has one. Null once the latest sitting is finished. */
+export async function liveSittingStatus(
+  userId: string,
+  mockId: string,
+): Promise<"approved" | "in_progress" | null> {
   const a = await loadAttempt(userId, mockId);
-  if (!a || a.status !== "released") return null;
-  return getAttemptDetail(a.id);
+  if (a?.status === "approved" || a?.status === "in_progress") return a.status;
+  return null;
 }
 
 export type MockReview = {
