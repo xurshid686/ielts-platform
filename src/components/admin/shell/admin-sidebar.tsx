@@ -20,14 +20,41 @@ import { cn } from "@/lib/utils";
 import type { BadgeCounts } from "@/lib/admin/stats";
 import { AdminSearch } from "./admin-topbar";
 
+type Count = { n: number; label: string };
+
 type Item = {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  /** Count of work waiting on the owner. */
-  badge?: number;
+  /** Separate counts of work waiting. Zeros are hidden. */
+  counts?: Count[];
   exact?: boolean;
 };
+
+function waiting(it: Item): Count[] {
+  return (it.counts ?? []).filter((c) => c.n > 0);
+}
+
+function CountMarks({ counts, compact }: { counts: Count[]; compact?: boolean }) {
+  if (counts.length === 0) return null;
+  return (
+    <span className={cn("flex shrink-0 items-center gap-1", compact ? "ml-1" : "ml-auto")}>
+      {counts.map((c) => (
+        <span
+          key={c.label}
+          title={c.label}
+          aria-label={`${c.n > 99 ? "99+" : c.n} ${c.label}`}
+          className={cn(
+            "min-w-5 rounded-full px-1.5 text-center text-[11px] font-semibold tabular-nums",
+            compact ? "min-w-0 bg-transparent px-0 text-primary" : "bg-primary leading-5 text-primary-foreground",
+          )}
+        >
+          {c.n > 99 ? "99+" : c.n}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 // v2.1: sits UNDER the site header (h-16) in the site's warm tokens, with the
 // header's own active-link style, so admin reads as part of the same site.
@@ -48,7 +75,7 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
       items: [
         { href: "/admin/tests", label: "Tests", icon: FileText },
         ...(isOwner
-          ? [{ href: "/admin/converter", label: "PDF converter", icon: FileUp, badge: badges.converter }]
+          ? [{ href: "/admin/converter", label: "PDF converter", icon: FileUp, counts: [{ n: badges.converter, label: "ready to publish" }] }]
           : []),
         { href: "/admin/writing-practice", label: "Writing practice", icon: PenLine },
       ],
@@ -60,14 +87,18 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
           href: "/admin/mocks",
           label: "Mock exams",
           icon: ClipboardCheck,
-          badge: badges.requests + badges.grading + badges.release,
+          counts: [
+            { n: badges.requests, label: "requests waiting" },
+            { n: badges.grading, label: "to grade" },
+            { n: badges.release, label: "ready to release" },
+          ],
         },
         { href: "/admin/discipline", label: "Discipline", icon: Target },
       ],
     },
     {
       title: "Support",
-      items: [{ href: "/admin/reports", label: "Problem reports", icon: Flag, badge: badges.reports }],
+      items: [{ href: "/admin/reports", label: "Problem reports", icon: Flag, counts: [{ n: badges.reports, label: "open" }] }],
     },
     ...(isOwner ? [{ title: "Owner", items: [{ href: "/admin/team", label: "Admins", icon: ShieldCheck }] }] : []),
   ];
@@ -81,27 +112,29 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
     <>
       {/* Laptop-first (owner's choice); below lg the sidebar folds into a
           scrolling strip under the site header so the panel works on a phone. */}
-      <nav
-        aria-label="Admin"
-        className="glass sticky top-16 z-30 flex gap-1 overflow-x-auto border-b border-border/60 px-3 py-2 lg:hidden"
-      >
-        {flat.map((it) => {
-          const active = isActive(it);
-          return (
-            <Link
-              key={it.href}
-              href={it.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium",
-                active ? "bg-primary/10 text-primary" : "text-muted hover:bg-surface-2 hover:text-foreground",
-              )}
-            >
-              {it.label}
-              {it.badge ? <span className="ml-1 font-semibold text-primary">{it.badge}</span> : null}
-            </Link>
-          );
-        })}
+      <nav aria-label="Admin" className="glass sticky top-16 z-30 border-b border-border/60 lg:hidden">
+        <div className="px-3 pt-2">
+          <AdminSearch />
+        </div>
+        <div className="flex gap-1 overflow-x-auto px-3 py-2">
+          {flat.map((it) => {
+            const active = isActive(it);
+            return (
+              <Link
+                key={it.href}
+                href={it.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-xs font-medium",
+                  active ? "bg-primary/10 text-primary" : "text-muted hover:bg-surface-2 hover:text-foreground",
+                )}
+              >
+                {it.label}
+                <CountMarks counts={waiting(it)} compact />
+              </Link>
+            );
+          })}
+        </div>
       </nav>
 
       <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 flex-col border-r border-border/60 bg-surface/60 lg:flex">
@@ -137,14 +170,7 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
                       >
                         <Icon className="h-4 w-4 shrink-0" />
                         <span className="truncate">{it.label}</span>
-                        {it.badge ? (
-                          <span
-                            className="ml-auto min-w-5 rounded-full bg-primary px-1.5 text-center text-[11px] font-semibold leading-5 text-primary-foreground tabular-nums"
-                            aria-label={`${it.badge} waiting`}
-                          >
-                            {it.badge > 99 ? "99+" : it.badge}
-                          </span>
-                        ) : null}
+                        <CountMarks counts={waiting(it)} />
                       </Link>
                     </li>
                   );

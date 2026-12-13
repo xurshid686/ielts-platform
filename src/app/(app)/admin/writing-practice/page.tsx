@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { listAttemptsForAdmin, listQuestionsForAdmin } from "@/lib/writing-practice";
 import { parseTask2 } from "@/lib/ielts/writing-prompt";
 import { CHARTS, TOPICS, isChartId, isTopicId } from "@/lib/writing-practice-topics";
+import { PageHeader } from "@/components/admin/ui/primitives";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TopicChip } from "@/components/writing/topic-chip";
@@ -49,18 +50,10 @@ export default async function AdminWritingPracticePage({
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <PenLine className="h-6 w-6" />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold">Writing practice</h1>
-          <p className="text-sm text-muted">
-            Task 1 and Task 2 questions students sit on their own, singly or as a full test. Not marked, not scored, no anti-cheating
-            — that is the mock exam, which is separate.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="Writing practice"
+        description="Task 1 and Task 2 questions students sit on their own, singly or as a full test. Not marked, not scored, no anti-cheating — that is the mock exam, which is separate."
+      />
 
       <nav className="flex gap-2 border-b border-border pb-2 text-sm">
         {(["questions", "attempts"] as const).map((t) => (

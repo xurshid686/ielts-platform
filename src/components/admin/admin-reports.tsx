@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bug, Check, Loader2, RotateCcw, X } from "lucide-react";
+import { Check, Loader2, RotateCcw, X } from "lucide-react";
 import { reopenTestReport, resolveReport } from "@/app/actions/test-reports";
 import { categoryLabel, REPORT_FIXED_XP, type ReportStatus } from "@/lib/test-reports-shared";
 import type { TestReportRow } from "@/lib/test-reports";
@@ -53,17 +53,7 @@ export function AdminReports({
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-          <Bug className="h-6 w-6 text-primary" /> Problem reports
-        </h1>
-        <p className="text-muted">
-          Sent by students from the test player. <b>Fixed</b> gives the student +{REPORT_FIXED_XP} XP and a thank-you
-          (once). <b>Not a problem</b> closes it quietly.
-        </p>
-      </div>
-
+    <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <Link

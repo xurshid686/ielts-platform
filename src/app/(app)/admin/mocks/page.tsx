@@ -10,6 +10,7 @@ import {
   listRecentDecisions,
 } from "@/lib/mock-admin";
 import { AdminMocks } from "@/components/admin/admin-mocks";
+import { PageHeader } from "@/components/admin/ui/primitives";
 
 export const metadata = { title: "Mock exams" };
 
@@ -49,12 +50,10 @@ export default async function AdminMocksPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">Mock exams</h1>
-        <p className="text-sm text-muted">
-          Build mocks, approve places, grade writing and release results. Every attempt is kept.
-        </p>
-      </div>
+      <PageHeader
+        title="Mock exams"
+        description="Build mocks, approve places, grade writing and release results. Every attempt is kept."
+      />
       <AdminMocks
         pending={pending}
         decisions={decisions}

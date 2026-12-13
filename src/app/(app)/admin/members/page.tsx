@@ -50,30 +50,17 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
         title="Members"
         description={`${total.toLocaleString("en-US")} ${total === 1 ? "account" : "accounts"}${query.q ? ` matching “${query.q}”` : ""}. Open a student to see everything about them and manage their access.`}
         actions={
-          <Link href="/admin/members?view=bulk" className="text-xs text-muted hover:text-foreground hover:underline">
-            Bulk tools →
+          <Link
+            href="/admin/members?view=bulk"
+            className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-xs font-medium text-background"
+          >
+            Bulk tools
           </Link>
         }
       />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <form action="/admin/members" className="flex items-center gap-2">
-          {query.stage !== "all" && <input type="hidden" name="stage" value={query.stage} />}
-          {query.sort !== "joined" && <input type="hidden" name="sort" value={query.sort} />}
-          <input
-            name="q"
-            defaultValue={query.q}
-            placeholder="Name or email"
-            className="h-8 w-56 rounded-md border border-border bg-surface px-2.5 text-[13px] outline-none focus:border-primary/60"
-          />
-          <button className="h-8 rounded-md bg-foreground px-3 text-xs font-medium text-background">Search</button>
-          {query.q && (
-            <Link href={href(query, { q: "" })} className="text-xs text-muted hover:underline">
-              Clear
-            </Link>
-          )}
-        </form>
-        <div className="ml-auto flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1">
           {MEMBER_STAGES.map((s) => (
             <Link
               key={s.id}
@@ -88,6 +75,11 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
               {s.label}
             </Link>
           ))}
+          {query.q && (
+            <Link href={href(query, { q: "" })} className="self-center px-1 text-xs text-muted hover:underline">
+              Clear search
+            </Link>
+          )}
         </div>
       </div>
 

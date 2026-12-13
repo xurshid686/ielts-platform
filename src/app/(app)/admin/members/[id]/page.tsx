@@ -6,7 +6,7 @@ import { loadStudent360, liveStreakOf, type S360 } from "@/lib/admin/student-360
 import { levelLabel } from "@/lib/levels";
 import { formatUzs } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { Badge, Empty, Panel, StatTile } from "@/components/admin/ui/primitives";
+import { Badge, Empty, Panel } from "@/components/admin/ui/primitives";
 import { Avatar, PremiumChip } from "@/components/admin/ui/person";
 import { StudentActions } from "@/components/admin/student-actions";
 import { FriendsAdmin } from "@/components/admin/friends-admin";
@@ -50,12 +50,6 @@ export default async function Student360Page({
     support: s.reports.length,
   };
 
-  const readingPoints = s.results
-    .filter((r) => r.skill === "reading" && r.band != null)
-    .map((r) => ({ band: r.band as number, at: r.submitted_at }))
-    .reverse()
-    .slice(-30);
-
   return (
     <div className="space-y-4">
       <Link href="/admin/members" className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground">
@@ -85,6 +79,31 @@ export default async function Student360Page({
             {s.bot && <Badge>Telegram bot{s.bot.daily_on ? " · daily on" : ""}</Badge>}
             {p.email_reminders === false && <Badge>Unsubscribed from emails</Badge>}
           </div>
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            <li>
+              <span className="font-semibold tabular-nums text-foreground">{s.stats.total_attempts}</span> tests
+            </li>
+            <li>
+              <span className="font-semibold tabular-nums text-foreground">{s.stats.best_band ?? "—"}</span> best band
+            </li>
+            <li>
+              <span className="font-semibold tabular-nums text-foreground">{s.stats.first_attempt_avg_band ?? "—"}</span>{" "}
+              first-attempt average
+            </li>
+            <li>
+              <span className="font-semibold tabular-nums text-foreground">
+                {s.stats.accuracy == null ? "—" : `${s.stats.accuracy}%`}
+              </span>{" "}
+              accuracy
+            </li>
+            <li>
+              <span className="font-semibold tabular-nums text-foreground">{p.rating}</span> rating
+            </li>
+            <li>
+              <span className="font-semibold tabular-nums text-foreground">{p.xp.toLocaleString("en-US")}</span> XP ·{" "}
+              {liveStreakOf(p)}-day streak
+            </li>
+          </ul>
         </div>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
           <dt className="text-muted">Joined</dt>
@@ -104,31 +123,9 @@ export default async function Student360Page({
         </dl>
       </section>
 
-      {/* Stat strip */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <StatTile label="Tests taken" value={s.stats.total_attempts} hint={`${s.stats.reading_attempts} reading`} />
-        <StatTile label="Best band" value={s.stats.best_band ?? "—"} />
-        <StatTile label="First-attempt average" value={s.stats.first_attempt_avg_band ?? "—"} />
-        <StatTile label="Accuracy" value={s.stats.accuracy == null ? "—" : `${s.stats.accuracy}%`} />
-        <StatTile label="Rating" value={p.rating} hint={`peak ${p.peak_rating} · ${p.rated_count} rated`} />
-        <StatTile label="XP · streak" value={p.xp.toLocaleString("en-US")} hint={`${liveStreakOf(p)}-day streak · best ${p.longest_streak}`} />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
-        <div className="min-w-0 space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2">
-            {readingPoints.length >= 2 ? (
-              <BandTrend points={readingPoints} title="Reading band, last 30 tests" />
-            ) : (
-              <Panel title="Reading band">
-                <Empty>Fewer than two reading tests.</Empty>
-              </Panel>
-            )}
-            <ActivityHeatmap dates={s.activityDates} />
-          </div>
-
-          {/* Tabs */}
-          <nav className="flex gap-1 border-b border-border" aria-label="Sections">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="order-2 min-w-0 space-y-4 xl:order-1">
+          <nav className="flex gap-1 overflow-x-auto border-b border-border" aria-label="Sections">
             {TABS.map((t) => (
               <Link
                 key={t.id}
@@ -153,7 +150,7 @@ export default async function Student360Page({
           {tab === "support" && <SupportTab s={s} />}
         </div>
 
-        <div className="space-y-4">
+        <div className="order-1 space-y-4 xl:sticky xl:top-20 xl:order-2 xl:self-start">
           <Panel title="Manage" description="Same actions as the bulk Members tools">
             <StudentActions
               id={p.id}
@@ -222,9 +219,27 @@ const when = (iso: string | null) => (iso ? iso.slice(0, 16).replace("T", " ") :
 const mins = (sec: number | null) => (sec == null ? "—" : `${Math.round(sec / 60)} min`);
 
 function TestsTab({ s }: { s: S360 }) {
-  if (s.results.length === 0) return <Empty>No tests taken yet.</Empty>;
+  const readingPoints = s.results
+    .filter((r) => r.skill === "reading" && r.band != null)
+    .map((r) => ({ band: r.band as number, at: r.submitted_at }))
+    .reverse()
+    .slice(-30);
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        {readingPoints.length >= 2 ? (
+          <BandTrend points={readingPoints} title="Reading band, last 30 tests" />
+        ) : (
+          <Panel title="Reading band">
+            <Empty>Fewer than two reading tests.</Empty>
+          </Panel>
+        )}
+        <ActivityHeatmap dates={s.activityDates} />
+      </div>
+      {s.results.length === 0 ? (
+        <Empty>No tests taken yet.</Empty>
+      ) : (
+        <div className="space-y-2">
       {s.resultsTotal > s.results.length && (
         <p className="text-xs text-muted">Showing the newest {s.results.length} of {s.resultsTotal}.</p>
       )}
@@ -261,6 +276,8 @@ function TestsTab({ s }: { s: S360 }) {
           </tr>
         ))}
       </Table>
+        </div>
+      )}
     </div>
   );
 }

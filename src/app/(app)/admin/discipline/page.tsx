@@ -3,6 +3,7 @@ import { searchStudents } from "@/app/actions/discipline";
 import { loadProgramme, loadProgressGrid, membersFromGrid } from "@/lib/discipline";
 import { deadlineState } from "@/lib/discipline-shared";
 import { AdminDiscipline } from "@/components/admin/admin-discipline";
+import { PageHeader } from "@/components/admin/ui/primitives";
 
 export const metadata = { title: "Discipline" };
 
@@ -31,12 +32,10 @@ export default async function AdminDisciplinePage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">Discipline</h1>
-        <p className="text-sm text-muted">
-          Pick the students, build the day-by-day programme, and watch who is keeping up.
-        </p>
-      </div>
+      <PageHeader
+        title="Discipline"
+        description="Pick the students, build the day-by-day programme, and watch who is keeping up."
+      />
 
       <AdminDiscipline
         initialMembers={members}

@@ -12,7 +12,7 @@ import { workloadCounts } from "@/lib/mock-admin";
 import { ONLINE_PAYMENTS_PAUSED, enabledProviders } from "@/lib/payments/config";
 import { reportStatusCounts } from "@/lib/test-reports";
 import { formatUzs } from "@/lib/site";
-import { timeAgo, cn } from "@/lib/utils";
+import { timeAgo } from "@/lib/utils";
 import { backlogAges, loadDashboardStats, loadRecentActivity, type ActivityItem } from "@/lib/admin/stats";
 import { friendsStats } from "@/lib/admin/groups";
 import { RANGES, asRange, pct, pctDelta } from "@/lib/admin/stats-shared";
@@ -47,26 +47,34 @@ export default async function AdminPage({
   const activation = pct(cur.activated, cur.signups);
   const activationPrev = pct(prev.activated, prev.signups);
 
-  const waiting = [
-    { label: "Mock requests", value: work.pending, href: "/admin/mocks?tab=requests" },
+  // Orders a student opened but never finished (last 7 days). No page lists
+  // them yet. Hidden while online payment is paused (owner, 2026-11-27).
+  const waiting: { label: string; value: number; href: string | null; age: string | null }[] = [
+    { label: "Mock requests", value: work.pending, href: "/admin/mocks?tab=requests", age: null },
     {
       label: "Needs grading",
       value: work.needsGrading,
       href: "/admin/mocks?tab=results&stage=needs_grading",
       age: work.needsGrading > 0 ? ages.grading : null,
     },
-    { label: "Ready to release", value: work.readyToRelease, href: "/admin/mocks?tab=results&stage=ready_to_release" },
+    {
+      label: "Ready to release",
+      value: work.readyToRelease,
+      href: "/admin/mocks?tab=results&stage=ready_to_release",
+      age: null,
+    },
     {
       label: "Open problem reports",
       value: reports.open,
       href: "/admin/reports",
       age: reports.open > 0 ? ages.reports : null,
     },
-    // Orders a student opened but never finished (last 7 days). No page lists
-    // them yet; the number is here so a broken checkout is noticed. Hidden while
-    // online payment is paused (owner, 2026-11-27): those are old test orders.
-    ...(ONLINE_PAYMENTS_PAUSED ? [] : [{ label: "Unfinished checkouts (7 d)", value: t.orders_stuck, href: null }]),
   ];
+  if (!ONLINE_PAYMENTS_PAUSED) {
+    waiting.push({ label: "Unfinished checkouts (7 days)", value: t.orders_stuck, href: null, age: null });
+  }
+  const queue = waiting.filter((w) => w.href && w.value > 0);
+  const notes = waiting.filter((w) => !w.href && w.value > 0);
 
   return (
     <div className="space-y-5">
@@ -83,34 +91,33 @@ export default async function AdminPage({
         }
       />
 
-      {/* Work waiting on the owner comes first: both reviewers (Grok, agy)
-          named the backlog as the number that matters most. */}
-      <Panel
-        title="Waiting on you"
-        bodyClassName={cn("grid grid-cols-2 gap-2 sm:grid-cols-3", waiting.length === 4 ? "xl:grid-cols-4" : "xl:grid-cols-5")}
-      >
-        {waiting.map((w) => {
-          const body = (
-            <>
-              <p className="text-xl font-semibold tabular-nums">{w.value}</p>
-              <p className="text-xs text-muted">{w.label}</p>
-              {"age" in w && w.age && <p className="mt-0.5 text-[11px] text-muted">oldest waiting {w.age}</p>}
-            </>
-          );
-          const cls = cn(
-            "rounded-lg border px-3 py-2.5",
-            w.value > 0 ? "border-primary/30 bg-primary/5" : "border-border",
-          );
-          return w.href ? (
-            <Link key={w.label} href={w.href} className={cn(cls, "transition-colors hover:border-primary/40")}>
-              {body}
-            </Link>
-          ) : (
-            <div key={w.label} className={cls}>
-              {body}
-            </div>
-          );
-        })}
+      {/* Work waiting on the owner comes first. Rows are only the jobs that
+          have something in them, so a clear queue does not look like five zeros. */}
+      <Panel title="Waiting on you" bodyClassName="p-0">
+        {queue.length === 0 ? (
+          <Empty>Nothing is waiting.</Empty>
+        ) : (
+          <ul className="divide-y divide-border">
+            {queue.map((w) => (
+              <li key={w.label}>
+                <Link href={w.href!} className="flex items-center gap-4 px-4 py-3 hover:bg-surface-2">
+                  <span className="w-12 text-xl font-semibold tabular-nums text-primary">{w.value}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-medium">{w.label}</span>
+                    {w.age && <span className="block text-xs text-muted">oldest waiting {w.age}</span>}
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {notes.map((w) => (
+          <p key={w.label} className="border-t border-border px-4 py-3 text-xs text-muted">
+            {w.value} checkout{w.value === 1 ? "" : "s"} opened and not finished in the last 7 days. There is no list
+            for them yet.
+          </p>
+        ))}
       </Panel>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

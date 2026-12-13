@@ -121,8 +121,8 @@ export default async function AdminMockAttemptPage({
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-primary">{STAGE_LABEL[stage]}</p>
-          <h1 className="mt-1 text-2xl font-bold">{a.student_name || a.student_email || "Student"}</h1>
+          <p className="text-xs font-medium text-primary">{STAGE_LABEL[stage]}</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight">{a.student_name || a.student_email || "Student"}</h1>
           <p className="break-all text-sm text-muted">
             {a.student_email}
             {!a.user_id && " · account deleted (record kept)"} · {mock?.title ?? "(deleted mock)"}

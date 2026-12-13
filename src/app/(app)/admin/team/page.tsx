@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
+import { PageHeader } from "@/components/admin/ui/primitives";
 import { createClient } from "@/lib/supabase/server";
 import { AdminTeam } from "@/components/admin/admin-team";
 import type { Profile } from "@/types/database";
@@ -21,16 +21,11 @@ export default async function AdminTeamPage() {
   }));
 
   return (
-    <div className="space-y-8">
-      <div>
-        <Link href="/admin" className="text-sm text-muted hover:text-foreground">
-          ← Admin
-        </Link>
-        <h1 className="text-2xl font-bold">Manage admins</h1>
-        <p className="text-muted">
-          Grant or revoke admin access by email. New admins are notified automatically.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Admins"
+        description="Grant or revoke admin access by email. New admins are notified automatically."
+      />
 
       <AdminTeam admins={admins} selfId={me.id} />
     </div>
