@@ -87,10 +87,10 @@ try {
 
   await page.goto(`${BASE}/premium`); await page.waitForLoadState("networkidle", { timeout: 60000 });
   let txt = await page.evaluate(() => document.body.innerText);
-  check(txt.includes("60\u00a0000 so'm"), "3 months is the default: 60 000 so'm");
+  check(txt.includes("99\u00a0000 so'm"), "3 months is the default: 99 000 so'm");
   await page.getByRole("tab", { name: /^1 month/ }).click();
   txt = await page.evaluate(() => document.body.innerText);
-  check(txt.includes("25\u00a0000 so'm"), "1 month tab: 25 000 so'm");
+  check(txt.includes("49\u00a0000 so'm"), "1 month tab: 49 000 so'm");
   await page.locator('[data-buy="premium"]').click();
   await page.getByRole("dialog").waitFor();
   const enabled = await page.evaluate(() => ["payme", "click", "telegram"].map((m) => !document.querySelector(`[data-method="${m}"]`)?.disabled));

@@ -58,9 +58,12 @@ export function membershipStage(
 
 // ---- Weekly free passes + the 3-day trial (migration 0069) -----------------
 
-/** Free Premium tests every account may open per week (owner, 2026-11-23). */
-export const PASSES_PER_WEEK = 3;
-/** Length of the one-time trial offered after a student's first result. */
+/**
+ * New weekly passes are off (owner, 2026-12-17). A test already opened with a
+ * pass stays open. Do not raise this without bringing the claim UI back.
+ */
+export const PASSES_PER_WEEK = 0;
+/** Days shown for a trial that is already running. New trials are not started. */
 export const TRIAL_DAYS = 3;
 
 /**

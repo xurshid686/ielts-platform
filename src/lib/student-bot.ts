@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isPremiumActive, passWeekStart, trialDaysLeft } from "@/lib/premium";
+import { isPremiumActive, PASSES_PER_WEEK, passWeekStart, trialDaysLeft } from "@/lib/premium";
 import { passState, trialEndsAt } from "@/lib/passes";
 import type { ResultLite } from "@/lib/analytics";
 import { pickToday } from "@/lib/today-pick";
@@ -184,7 +184,7 @@ export async function buildDaily(
       name: firstName,
       title: pick.title,
       kind,
-      passesLeft: passes ? passes.left : null,
+      passesLeft: PASSES_PER_WEEK > 0 && passes ? passes.left : null,
       monday,
       trialDaysLeft: trialLeft,
     }),

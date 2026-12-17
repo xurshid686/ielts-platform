@@ -25,8 +25,8 @@ describe("plans", () => {
     }
   });
   it("the price line lists every plan", () => {
-    expect(ULTIMA_PRICE_LINE).toContain("50\u00a0000 so'm for 1 month");
-    expect(ULTIMA_PRICE_LINE).toContain("120\u00a0000 so'm for 3 months");
+    expect(ULTIMA_PRICE_LINE).toContain("99\u00a0000 so'm for 1 month");
+    expect(ULTIMA_PRICE_LINE).toContain("199\u00a0000 so'm for 3 months");
   });
 });
 
@@ -36,7 +36,7 @@ describe("ultimaRequestUrl", () => {
     expect(url.startsWith("https://t.me/ListeningReadingTests?text=")).toBe(true);
     const text = decodeURIComponent(url.split("?text=")[1]);
     expect(text).toContain("Ultima (includes Premium)");
-    expect(text).toContain("3 months (120\u00a0000 so'm)");
+    expect(text).toContain("3 months (199\u00a0000 so'm)");
     expect(text).toContain("My account: teacher@example.com");
   });
   it("still works without a plan or an account", () => {
@@ -50,8 +50,8 @@ describe("ultimaRequestUrl", () => {
 });
 
 describe("Friends plan (0077)", () => {
-  it("prices: 150 000 for 3 months (owner), every period grantable", () => {
-    expect(FRIENDS_PLANS.find((p) => p.months === 3)?.priceUzs).toBe(150_000);
+  it("prices: 249 000 for 3 months, every period grantable", () => {
+    expect(FRIENDS_PLANS.find((p) => p.months === 3)?.priceUzs).toBe(249_000);
     const offered = new Set(GRANT_PERIODS.map((p) => p.months));
     for (const p of FRIENDS_PLANS) expect(offered.has(p.months)).toBe(true);
   });
@@ -63,9 +63,9 @@ describe("Friends plan (0077)", () => {
     }
   });
   it("per-person price and request link", () => {
-    expect(perPerson(FRIENDS_PLANS.find((p) => p.months === 3)!)).toBe("37 500 so'm");
+    expect(perPerson(FRIENDS_PLANS.find((p) => p.months === 3)!)).toBe("62\u00a0500 so'm");
     const text = decodeURIComponent(friendsRequestUrl("a@b.uz", 3).split("?text=")[1]);
-    expect(text).toContain("Friends (Premium for 4 people) for 3 months (150 000 so'm)");
+    expect(text).toContain("Friends (Premium for 4 people) for 3 months (249\u00a0000 so'm)");
     expect(text).toContain("My account: a@b.uz");
   });
 });

@@ -27,16 +27,16 @@ export type Plan = {
 };
 
 export const PREMIUM_PLANS: Plan[] = [
-  { months: 1, label: "1 month", price: formatUzs(25_000), priceUzs: 25_000, usd: "$2" },
-  { months: 3, label: "3 months", price: formatUzs(60_000), priceUzs: 60_000, usd: "$5", note: `Save ${formatUzs(15_000)}` },
+  { months: 1, label: "1 month", price: formatUzs(49_000), priceUzs: 49_000, usd: "$4" },
+  { months: 3, label: "3 months", price: formatUzs(99_000), priceUzs: 99_000, usd: "$8", note: `Save ${formatUzs(48_000)}` },
 ];
 
-/** "25 000 so'm": a no-break space between thousands, the Uzbek way. */
+/** "49 000 so'm": a no-break space between thousands, the Uzbek way. */
 export function formatUzs(n: number): string {
   return `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")} so'm`;
 }
 
-/** One line for small spaces: "25 000 so'm for 1 month · 60 000 so'm for 3 months". */
+/** One line for small spaces: "49 000 so'm for 1 month · 99 000 so'm for 3 months". */
 export const PREMIUM_PRICE_LINE = PREMIUM_PLANS.map((p) => `${p.price} for ${p.label}`).join(" · ");
 
 /**
@@ -66,11 +66,11 @@ export function premiumRequestUrl(account?: string | null, months?: number): str
  * period). Prices are set by the owner and live here only.
  */
 export const ULTIMA_PLANS: Plan[] = [
-  { months: 1, label: "1 month", price: formatUzs(50_000), priceUzs: 50_000, usd: "$4" },
-  { months: 3, label: "3 months", price: formatUzs(120_000), priceUzs: 120_000, usd: "$10", note: `Save ${formatUzs(30_000)}` },
+  { months: 1, label: "1 month", price: formatUzs(99_000), priceUzs: 99_000, usd: "$8" },
+  { months: 3, label: "3 months", price: formatUzs(199_000), priceUzs: 199_000, usd: "$16", note: `Save ${formatUzs(98_000)}` },
 ];
 
-/** One line for small spaces: "50 000 so'm for 1 month · 120 000 so'm for 3 months". */
+/** One line for small spaces: "99 000 so'm for 1 month · 199 000 so'm for 3 months". */
 export const ULTIMA_PRICE_LINE = ULTIMA_PLANS.map((p) => `${p.price} for ${p.label}`).join(" · ");
 
 /** The Ultima request link: the owner's chat with a message already typed (see premiumRequestUrl). */
@@ -89,16 +89,16 @@ export function ultimaRequestUrl(account?: string | null, months?: number): stri
  * Friends (owner, 2026-11-27, after chess.com's "Friends & Family"): one organiser
  * buys Premium for a group of up to FRIENDS_SEATS people, the organiser included.
  * Friends join with an invite link (/join/<code>) and get Premium until the
- * group's end date (0077). 3 months is the owner's price; 1 month is mine, the
- * same ~35% per-person saving. Prices live here only.
+ * group's end date (0077). Prices live here only (raised 2026-12-17; the
+ * 3-month plan stays the clearer deal).
  */
 export const FRIENDS_SEATS = 4;
 export const FRIENDS_PLANS: Plan[] = [
-  { months: 1, label: "1 month", price: formatUzs(65_000), priceUzs: 65_000, usd: "$5" },
-  { months: 3, label: "3 months", price: formatUzs(150_000), priceUzs: 150_000, usd: "$12", note: `Save ${formatUzs(45_000)}` },
+  { months: 1, label: "1 month", price: formatUzs(129_000), priceUzs: 129_000, usd: "$10" },
+  { months: 3, label: "3 months", price: formatUzs(249_000), priceUzs: 249_000, usd: "$20", note: `Save ${formatUzs(138_000)}` },
 ];
 
-/** What one seat costs: "37 500 so'm per person". */
+/** What one seat costs, rounded to 500 so'm: "62 500 so'm". */
 export function perPerson(plan: Plan): string {
   return formatUzs(Math.round(plan.priceUzs / FRIENDS_SEATS / 500) * 500);
 }

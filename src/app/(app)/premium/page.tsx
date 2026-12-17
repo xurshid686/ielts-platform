@@ -278,7 +278,7 @@ export default async function PremiumPage({
               <Row label="Free reading and listening tests" free={<Yes />} premium={<Yes />} />
               <Row label="Band score, answer review, rating, streak" free={<Yes />} premium={<Yes />} />
               <Row label="Writing practice" free={<Yes />} premium={<Yes />} />
-              <Row label="Premium tests" free="3 a week" premium={premiumTests > 0 ? `All ${premiumTests}` : "All"} />
+              <Row label="Premium tests" free="—" premium={premiumTests > 0 ? `All ${premiumTests}` : "All"} />
               <Row label="Mock exam place" free="On request" premium="Instant" />
               <Row label="AI writing checks each month" free="—" premium="10" ultima="20" />
               <Row label="PDF of every reading test with answers" free="—" premium="—" ultima={<Yes />} />
@@ -313,8 +313,8 @@ export default async function PremiumPage({
             The new period is added on top of the time you have left, so you never lose days.
           </Faq>
           <Faq q="Can I try before buying?">
-            Yes. Every account has free tests, 3 Premium tests free every week, and a one-time 3-day free trial
-            of every Premium test after you finish your first test.
+            Yes. Free reading and listening tests are open to every account, with a band score and a full
+            answer review. Premium is what opens the rest of the library.
           </Faq>
           <Faq q="Is this the real IELTS exam?">
             No. It is a practice platform with the same computer-delivered exam screen, so test day feels

@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { Flame } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
-import { TRIAL_DAYS } from "@/lib/premium";
 import { loadDashboard, todayView } from "@/lib/dashboard-data";
 import { estimatedOverall, skillSnapshot, streakAtRisk } from "@/lib/dashboard-shared";
 import { groupOf, myInvites } from "@/lib/friends";
@@ -12,14 +11,13 @@ import { SkillsSnapshot } from "@/components/dashboard/skills-snapshot";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { MockStatusCard } from "@/components/dashboard/mock-status-card";
 import { WritingReportsCard } from "@/components/dashboard/writing-reports-card";
-import { TrialOffer } from "@/components/premium/trial-offer";
 import { TelegramDailyCard } from "@/components/premium/telegram-daily-card";
 import { InviteBanner } from "@/components/premium/invite-banner";
 import { MyGroupCard } from "@/components/premium/my-group-card";
 
 // The student dashboard is "Today" (owner, 2026-11-28): ONE test to do today, picked by
-// lib/today-pick.ts (the same pick as the 10:00 Telegram message), then the weekly free
-// Premium tests, the bands at a glance and whatever needs attention. Every chart and
+// lib/today-pick.ts (the same pick as the 10:00 Telegram message), then the bands at a
+// glance and whatever needs attention. Every chart and
 // statistic the old one-page dashboard had lives on /dashboard/progress.
 //
 // Speed: one Promise.all (lib/dashboard-data.ts); the cards that need their own reads
@@ -35,9 +33,6 @@ export default async function DashboardPage() {
   const snap = skillSnapshot(d.results, d.writingBand);
   const overall = estimatedOverall(snap).band;
   const firstName = profile.name?.trim().split(/\s+/)[0] || "there";
-  // The one-time trial: never had Premium or a trial, has finished something (trialEligible's
-  // rule, answered from data this page already holds instead of two more queries).
-  const offerTrial = !d.member && !profile.premium_until && !d.hadTrial && !first;
 
   const titles = new Map(d.catalogue.map((t) => [t.id, t.title]));
   const recent = d.results.slice(0, 3).map((r) => ({
@@ -99,7 +94,6 @@ export default async function DashboardPage() {
         data-dashboard-grid
         className="grid gap-6 empty:hidden md:grid-cols-2 [&>*]:min-w-0 md:[&>*:last-child:nth-child(odd)]:col-span-2"
       >
-        {offerTrial && <TrialOffer days={TRIAL_DAYS} />}
         {d.passes && <PassesCard left={d.passes.left} tests={today.passPicks} />}
         <Suspense fallback={null}>
           <MockStatusCard userId={profile.id} />
