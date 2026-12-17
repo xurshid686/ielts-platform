@@ -67,7 +67,7 @@ try {
     await goto(p, "/premium");
     const card = p.locator('[data-plan="friends"]');
     check(await card.isVisible(), "/premium shows the Friends card");
-    check((await card.innerText()).includes("150"), "3-month Friends price is 150 000");
+    check((await card.innerText()).includes("249"), "3-month Friends price is 249 000");
     // Owner, 2026-11-27: clicking the plan opens its guide page.
     await p.locator("[data-friends-guide]").click();
     await p.waitForURL(/\/premium\/friends$/, { timeout: 20000 });
@@ -143,7 +143,7 @@ try {
   const dlg = p2.getByRole("dialog");
   check(await dlg.isVisible().catch(() => false) || (await dlg.waitFor({ timeout: 10000 }).then(() => true, () => false)), "?buy=friends reopens the payment window");
   const methods = await dlg.locator("[data-method]").evaluateAll((els) => els.map((e) => e.getAttribute("data-method")));
-  check(JSON.stringify(methods) === '["telegram"]' && (await dlg.innerText()).includes("150"), "Friends payment window: Telegram only, 150 000");
+  check(JSON.stringify(methods) === '["telegram"]' && (await dlg.innerText()).includes("249"), "Friends payment window: Telegram only, 249 000");
 
   // buyer invites f3, then cancels
   check(await invite(f3), "buyer invites f3");

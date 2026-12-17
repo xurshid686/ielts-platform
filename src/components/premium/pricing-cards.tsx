@@ -115,7 +115,6 @@ export function PricingCards({
           <Features
             items={[
               "Free reading and listening tests",
-              "3 Premium tests free every week",
               "Band score and full answer review",
               "Writing practice (Task 1, Task 2, full test)",
               "Mock exams on request",

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PASSES_PER_WEEK, TRIAL_DAYS, passWeekStart } from "@/lib/premium";
+import { PASSES_PER_WEEK, passWeekStart } from "@/lib/premium";
 
 // Weekly free Premium passes and the one-time 3-day trial (migration 0069).
 //
@@ -54,6 +54,7 @@ export async function hasPass(userId: string, testId: string): Promise<boolean> 
 export type ClaimOutcome = "ok" | "already" | "limit" | "not_premium" | "error";
 
 export async function claimPass(userId: string, testId: string): Promise<ClaimOutcome> {
+  if (PASSES_PER_WEEK <= 0) return "limit";
   const { data, error } = await db().rpc("claim_premium_pass", {
     p_user: userId,
     p_test: testId,
@@ -87,27 +88,21 @@ export async function hasActiveTrial(userId: string): Promise<boolean> {
  * anything is offered it there too (owner, 2026-11-24). Still one per account.
  */
 export async function trialEligible(
-  profile: { id: string; role: string; premium_until: string | null },
-  { requireResult = true }: { requireResult?: boolean } = {},
+  _profile: { id: string; role: string; premium_until: string | null },
+  _opts: { requireResult?: boolean } = {},
 ): Promise<boolean> {
-  if (profile.role === "admin" || profile.premium_until) return false;
-  const client = db();
-  const [{ data: trial }, { count }] = await Promise.all([
-    client.from("premium_trials").select("user_id").eq("user_id", profile.id).maybeSingle(),
-    requireResult
-      ? client.from("results").select("id", { count: "exact", head: true }).eq("user_id", profile.id)
-      : Promise.resolve({ count: 1 }),
-  ]);
-  return !trial && (count ?? 0) > 0;
+  // New trials stopped 2026-12-17. A row already in premium_trials is still
+  // honoured by hasActiveTrial until its saved ends_at.
+  return false;
 }
 
 /**
  * Start the trial. The primary key makes a second start impossible: the insert
  * of an existing user_id fails and we report "already".
  */
-export async function startTrial(userId: string): Promise<{ ok: true; endsAt: string } | { ok: false; reason: "already" | "error" }> {
-  const endsAt = new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const { error } = await db().from("premium_trials").insert({ user_id: userId, ends_at: endsAt });
-  if (!error) return { ok: true, endsAt };
-  return { ok: false, reason: error.code === "23505" ? "already" : "error" };
+export async function startTrial(
+  _userId: string,
+): Promise<{ ok: true; endsAt: string } | { ok: false; reason: "already" | "error" }> {
+  // Do not insert. Existing premium_trials rows keep the end date already saved.
+  return { ok: false, reason: "already" };
 }

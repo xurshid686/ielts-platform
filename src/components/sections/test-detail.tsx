@@ -135,7 +135,7 @@ export async function TestDetail({
           </ul>
           <LockedTestCard
             testId={t.id}
-            passesLeft={passes ? passes.left : null}
+            passesLeft={PASSES_PER_WEEK > 0 && passes ? passes.left : null}
             perWeek={PASSES_PER_WEEK}
             trialDays={offerTrial ? TRIAL_DAYS : null}
             priceLine={PREMIUM_PRICE_LINE}
@@ -295,7 +295,7 @@ async function GuestTestGate({ skill, test }: { skill: "reading" | "listening"; 
         <p className="mt-3 text-xs text-muted">
           {isFree
             ? "No account needed to try it. Create one to save your score and track your band over time."
-            : "Every free account gets 3 Premium tests free each week, and your scores are saved so you can track your band."}
+            : "Create a free account to save your score. Premium opens this test and the rest of the library."}
         </p>
       </div>
     </div>
