@@ -72,10 +72,12 @@ export function FriendsBuy({
           </div>
           <div>
             <p className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className="text-4xl font-extrabold tabular-nums tracking-tight">{formatUzs(plan.priceUzs)}</span>
-              <span className="text-sm text-muted">/ {plan.label} for {FRIENDS_SEATS} people</span>
+              <span className="text-4xl font-extrabold tabular-nums tracking-tight">{perPerson(plan)}</span>
+              <span className="text-sm text-muted">per person, {plan.label}</span>
             </p>
-            <p className="mt-1 text-sm text-muted">{perPerson(plan)} per person</p>
+            <p className="mt-1 text-sm text-muted">
+              {formatUzs(plan.priceUzs)} for {FRIENDS_SEATS} people
+            </p>
             {alone > 0 && (
               <p className="mt-0.5 text-sm font-semibold text-success">
                 Save {formatUzs(alone)} vs {FRIENDS_SEATS} separate Premiums

@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Crown,
+  Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { TIERS, type TierName } from "@/lib/rating";
 import { RankBadge } from "@/components/rating/rank-badge";
-import { CONTACT_TELEGRAM_URL, PREMIUM_PLANS, SITE_NAME } from "@/lib/site";
+import { CONTACT_TELEGRAM_URL, FRIENDS_PLANS, FRIENDS_SEATS, PREMIUM_PLANS, SITE_NAME, perPerson } from "@/lib/site";
 import { getSiteStats } from "@/lib/site-stats";
 import { TryQuestion } from "@/components/landing/try-question";
 import { CountUp } from "@/components/landing/count-up";
@@ -82,6 +83,7 @@ export default async function Home() {
   // The library's real size, counted on the server (cached for an hour).
   // A figure of zero is left out: "0 tests" is worse than no figure.
   const stats = await getSiteStats();
+  const friendsQuarter = FRIENDS_PLANS.find((p) => p.months === 3) ?? FRIENDS_PLANS[FRIENDS_PLANS.length - 1];
   const figures = stats
     ? [
         { n: stats.reading, label: "Reading tests" },
@@ -274,7 +276,7 @@ export default async function Home() {
         <h2 className={`pt-12 text-center ${EYEBROW_BASE} text-muted`}>
           When you want more
         </h2>
-        <section className="grid gap-4 pt-4 lg:grid-cols-2">
+        <section className="grid gap-4 pt-4 lg:grid-cols-3">
           <Link
             href="/register?next=%2Fmock"
             className="group flex items-start gap-4 rounded-2xl border border-border bg-surface p-6 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-elevated"
@@ -307,6 +309,23 @@ export default async function Home() {
               </span>
               <span className="mt-1 block text-sm text-muted">
                 Every premium test and instant mock exam entry. {PREMIUM_PLANS.map((p) => `${p.price} for ${p.label}`).join(", ")}.
+              </span>
+            </span>
+          </Link>
+          <Link
+            href="/premium#friends"
+            className="group flex items-start gap-4 rounded-2xl border border-premium/30 bg-premium/5 p-6 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-elevated"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-premium-gradient text-white">
+              <Users className="h-5 w-5" />
+            </span>
+            <span>
+              <span className="flex items-center gap-2 font-semibold">
+                Friends, {perPerson(friendsQuarter)} each
+                <ArrowRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
+              </span>
+              <span className="mt-1 block text-sm text-muted">
+                Premium for {FRIENDS_SEATS} people. {friendsQuarter.price} for 3 months.
               </span>
             </span>
           </Link>

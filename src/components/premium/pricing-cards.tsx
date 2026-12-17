@@ -54,8 +54,11 @@ export function PricingCards({
   const saved = monthly.priceUzs * months - premium.priceUzs;
   const ultimaMonthly = ULTIMA_PLANS.find((p) => p.months === 1)!;
   const ultimaSaved = ultimaMonthly.priceUzs * months - ultima.priceUzs;
-  const friends = FRIENDS_PLANS.find((p) => p.months === months) ?? FRIENDS_PLANS[0];
-  const friendsAlone = premium.priceUzs * FRIENDS_SEATS - friends.priceUzs;
+  // Friends stays on the 3-month price. The period switch must not make the
+  // 1-month per-person figure the big number.
+  const friends = FRIENDS_PLANS.find((p) => p.months === 3) ?? FRIENDS_PLANS[FRIENDS_PLANS.length - 1];
+  const friendsPremium = PREMIUM_PLANS.find((p) => p.months === friends.months);
+  const friendsAlone = (friendsPremium?.priceUzs ?? 0) * FRIENDS_SEATS - friends.priceUzs;
 
   function buy(plan: Buy["plan"]) {
     if (!signedIn) {
@@ -174,9 +177,10 @@ export function PricingCards({
 
       {/* Friends (0077): one wide card under the three, so the main row stays readable at 1280px. */}
       <section
+        id="friends"
         aria-label="Friends plan"
         data-plan="friends"
-        className="grid gap-6 rounded-2xl border border-border bg-surface p-6 shadow-soft md:grid-cols-[1.1fr_1fr_auto] md:items-center"
+        className="grid scroll-mt-24 gap-6 rounded-2xl border border-border bg-surface p-6 shadow-soft md:grid-cols-[1.1fr_1fr_auto] md:items-center"
       >
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -193,11 +197,11 @@ export function PricingCards({
             </span>
           </div>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
-            <span className="text-4xl font-extrabold tabular-nums tracking-tight">{formatUzs(friends.priceUzs)}</span>
-            <span className="text-sm text-muted">/ {friends.label}</span>
+            <span className="text-4xl font-extrabold tabular-nums tracking-tight">{perPerson(friends)}</span>
+            <span className="text-sm text-muted">per person</span>
           </p>
           <p className="mt-1 text-sm text-muted">
-            {perPerson(friends)} per person, {friends.label}
+            {formatUzs(friends.priceUzs)} for {FRIENDS_SEATS} people, {friends.label}
           </p>
           {friendsAlone > 0 && (
             <p className="mt-0.5 text-sm font-semibold text-success">

@@ -10,6 +10,7 @@ import {
   PREMIUM_TELEGRAM_URL,
   ULTIMA_PLANS,
   formatUzs,
+  perPerson,
 } from "@/lib/site";
 import { groupOf } from "@/lib/friends";
 import { ultimaUntil } from "@/lib/ultima";
@@ -101,6 +102,9 @@ export default async function PremiumPage({
   const providers = enabledProviders();
   const inGroup = profile ? !!(await groupOf(profile.id)) : false;
   const online = providers.length > 0;
+  const monthPlan = PREMIUM_PLANS.find((p) => p.months === 1) ?? PREMIUM_PLANS[0];
+  const quarterPlan = PREMIUM_PLANS.find((p) => p.months === 3) ?? PREMIUM_PLANS[PREMIUM_PLANS.length - 1];
+  const friendsQuarter = FRIENDS_PLANS.find((p) => p.months === 3) ?? FRIENDS_PLANS[FRIENDS_PLANS.length - 1];
 
   const buyPlan: "premium" | "ultima" | "friends" | null =
     sp.buy === "premium" || sp.buy === "ultima" || sp.buy === "friends" ? sp.buy : null;
@@ -120,6 +124,11 @@ export default async function PremiumPage({
           </span>
         </h1>
         <p className="mt-3 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">Nobody honestly can.</p>
+        <p className="mt-4 text-lg font-semibold tabular-nums sm:text-xl">
+          <a href="#prices" className="underline-offset-4 hover:underline">
+            {monthPlan.price} for a month, {quarterPlan.price} for three.
+          </a>
+        </p>
         <p className="mx-auto mt-5 max-w-2xl text-balance text-muted sm:text-lg">
           Nobody knows what will be on your exam: not us, and not anyone selling &ldquo;leaked&rdquo; or
           &ldquo;predicted&rdquo; questions. What we can give you is easy access to more real IELTS-format
@@ -278,11 +287,21 @@ export default async function PremiumPage({
               <Row label="Free reading and listening tests" free={<Yes />} premium={<Yes />} />
               <Row label="Band score, answer review, rating, streak" free={<Yes />} premium={<Yes />} />
               <Row label="Writing practice" free={<Yes />} premium={<Yes />} />
-              <Row label="Premium tests" free="—" premium={premiumTests > 0 ? `All ${premiumTests}` : "All"} />
+              <Row label="Premium tests" free="Free tests only" premium={premiumTests > 0 ? `All ${premiumTests}` : "All"} />
               <Row label="Mock exam place" free="On request" premium="Instant" />
               <Row label="AI writing checks each month" free="—" premium="10" ultima="20" />
               <Row label="PDF of every reading test with answers" free="—" premium="—" ultima={<Yes />} />
               <Row label="Gold Premium badge" free="—" premium={<Yes />} />
+              <Row
+                label={
+                  <Link href="/premium/friends" className="font-medium text-primary hover:underline">
+                    Share Premium with 3 friends, {perPerson(friendsQuarter)} each
+                  </Link>
+                }
+                free="—"
+                premium="—"
+                ultima="—"
+              />
             </tbody>
           </table>
         </div>
@@ -304,9 +323,10 @@ export default async function PremiumPage({
             nobody charges your card again.
           </Faq>
           <Faq q="How do I pay?">
-            Press &ldquo;Get Premium&rdquo;, choose the period and how to pay.{" "}
+            Press &ldquo;Get Premium&rdquo;, choose the period and how to pay. For Friends, open &ldquo;See how it
+            works&rdquo; and pay from the guide.{" "}
             {online
-              ? "With Payme or Click, Premium switches on the moment the payment goes through."
+              ? "With Payme or Click, the plan switches on the moment the payment goes through."
               : "Message our admin on Telegram: we send the payment details and switch your plan on as soon as you pay."}
           </Faq>
           <Faq q="I already have Premium. What happens if I buy more?">
@@ -322,8 +342,8 @@ export default async function PremiumPage({
             is an estimate.
           </Faq>
           <Faq q="What happens when my Premium ends?">
-            Your account, results, streak and rating stay. You keep the free tests and your 3 free Premium tests
-            a week; only the full library closes until you renew.
+            Your account, results, streak and rating stay. You keep the free tests; only the full library closes
+            until you renew.
           </Faq>
           <Faq q="How does Friends work?">
             One person buys Friends ({FRIENDS_PLANS.map((p) => `${formatUzs(p.priceUzs)} for ${p.label}`).join(" or ")}) and
@@ -378,7 +398,7 @@ function Row({
   premium,
   ultima,
 }: {
-  label: string;
+  label: React.ReactNode;
   free: React.ReactNode;
   premium: React.ReactNode;
   /** Ultima includes Premium, so its cell defaults to the Premium one. */
