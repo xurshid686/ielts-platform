@@ -19,13 +19,19 @@ export default function PrivacyPage() {
       </p>
 
       <Section heading="What we collect">
-        <p>Only what the platform needs in order to work:</p>
+        <p>We store the following information:</p>
         <Bullets
           items={[
             <>
               <strong>Your account.</strong> Email address, and — if you sign in with
               Google — the display name and profile picture Google provides. We never
               receive your Google password.
+            </>,
+            <>
+              <strong>Checkout activity.</strong> For signed-in students we record the day you
+              view pricing, open checkout or choose Telegram or online payment. We use
+              these steps to measure where students leave checkout. A click does not
+              confirm payment. We do not read your Telegram conversations.
             </>,
             <>
               <strong>Your practice.</strong> The answers you submit for each reading and
