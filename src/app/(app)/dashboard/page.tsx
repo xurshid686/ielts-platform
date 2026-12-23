@@ -1,3 +1,7 @@
+import { Campaign } from "@/components/dashboard/campaign";
+import { Notices } from "@/components/dashboard/notices";
+import { growthEnabled } from "@/lib/dashboard-growth";
+import { ContinueWriting, LatestReport } from "@/components/dashboard/continue-work";
 import { StudyPlan } from "@/components/dashboard/study-plan";
 import { dayIn } from "@/lib/dashboard-shared";
 import { testPath } from "@/lib/tests/ref";
@@ -80,6 +84,8 @@ export default async function DashboardPage() {
       </header>
 
       {/* The hero: date | today's test | your bands, full width. */}
+      {growthEnabled && <><Campaign signedIn/><Suspense fallback={null}><Notices/></Suspense></>}
+      <Suspense fallback={null}><ContinueWriting userId={profile.id}/></Suspense>
       <TodayCard
         latestId={["reading","listening"].includes(today.doneToday[0]?.skill ?? "") ? today.doneToday[0]?.id : undefined}
         day={today.day}
@@ -114,6 +120,7 @@ export default async function DashboardPage() {
         <Suspense fallback={null}>
           <TelegramDailyCard userId={profile.id} />
         </Suspense>
+        <Suspense fallback={null}><LatestReport userId={profile.id}/></Suspense>
         <WritingReportsCard reports={d.reports} />
       </div>
 

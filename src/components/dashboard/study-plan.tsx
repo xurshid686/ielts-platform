@@ -52,7 +52,7 @@ export function StudyPlan({ account, today, target, days, skills, practice, focu
   const names = {reading:l[18],listening:l[19],writing:l[20],speaking:l[21],review:l[7]};
   const plan = [sorted[0].key,"review",sorted[1].key,"speaking",sorted[0].key,sorted[2].key,"review"] as const;
   const field="min-h-10 rounded-lg border border-border bg-surface px-2 text-sm text-foreground";
-  const challenge = "Join me for " + goal + " days of IELTS practice this week at https://mockonline.uz/dashboard";
+  const challenge = "Join me for " + goal + " days of IELTS practice this week at https://mockonline.uz/?utm_source=friend&utm_campaign=weekly-practice";
   return <section className="rounded-2xl border border-border bg-surface p-4 shadow-soft sm:p-6">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-lg font-semibold">{l[0]}</h2>
@@ -81,6 +81,7 @@ export function StudyPlan({ account, today, target, days, skills, practice, focu
         <div className="mt-3 flex flex-wrap gap-3 text-sm font-medium text-primary">
           <Link href="/dashboard/progress">{l[14]} →</Link>
           <button onClick={async()=>{try{await navigator.clipboard.writeText(challenge);setStatus(l[15]);}catch{setStatus(challenge);}}}>{l[13]}</button>
+          {done>=goal && <span>✓ {l[17]}</span>}
           {streak>=7 && <span>★ {streak} {l[4]}</span>}
         </div>
         <p role="status" className="mt-1 break-words text-sm">{status}</p>
@@ -89,8 +90,8 @@ export function StudyPlan({ account, today, target, days, skills, practice, focu
         <h3 className="mb-2 text-sm font-semibold">{l[6]}</h3>
         {plan.map((key,i)=>{
           if(left>=0 && i>=left)return null;
-          const offset=(Math.floor(base/dayMs)+i)%7;
-          const task=left===i+1 && days.length?"review":plan[offset]==="review" && !days.length?"reading":plan[offset];
+          const offset=(new Date(base).getUTCDay()+6+i)%7;
+          const task=left===i+1 && days.length?"review":!days.length && i===0?"reading":plan[offset]==="review" && !days.length?"listening":plan[offset];
           return <Link key={key+i} href={routes[task]} className="flex min-h-10 items-center gap-3 border-t border-border py-2 text-sm hover:text-primary">
             <span className="w-16 shrink-0 text-xs text-muted">{new Date(iso(i)).toLocaleDateString(locale,{month:"short",day:"numeric",timeZone:"UTC"})}</span>
             <span className="min-w-0 flex-1">{names[task]}{task==="reading"&&focus?" · "+focus:""}</span>

@@ -103,7 +103,7 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
       title: "Support",
       items: [{ href: "/admin/reports", label: "Problem reports", icon: Flag, counts: [{ n: badges.reports, label: "open" }] }],
     },
-    ...(isOwner ? [{ title: "Owner", items: [{ href: "/admin/team", label: "Admins", icon: ShieldCheck }] }] : []),
+    ...(isOwner ? [{ title: "Owner", items: [{ href: "/admin/outreach", label: "Outreach & history", icon: Flag }, { href: "/admin/team", label: "Admins", icon: ShieldCheck }] }] : []),
   ];
 
   const isActive = (it: Item) =>

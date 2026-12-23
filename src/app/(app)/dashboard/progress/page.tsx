@@ -190,6 +190,21 @@ export default async function ProgressPage() {
         />
       </div>
 
+      <section className="grid gap-4 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-2">
+        <div>
+          <h2 className="font-semibold">Practice milestones</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {[[1,"First submission"],[10,"Ten practices"],[50,"Fifty practices"],[100,"One hundred practices"]].map(([n,label])=>
+              <li key={n} className={totalCompleted>=Number(n)?"font-medium text-primary":"text-muted"}>{totalCompleted>=Number(n)?"✓ ":"○ "}{label}</li>)}
+          </ul>
+        </div>
+        <div>
+          <h2 className="font-semibold">How much evidence supports your estimate?</h2>
+          <p className="mt-2 text-sm">{snap.filter(s=>s.band!=null).length} of 3 tracked skills scored · {snap.filter(s=>s.count>=3).length} with at least three scores.</p>
+          <p className="mt-2 text-sm text-muted">Reading and Listening use up to five recent scores each. Writing uses your latest AI check when available. Speaking is excluded. This practice average cannot predict an official IELTS result.</p>
+          <Link href="/dashboard/mistakes" className="mt-3 inline-block text-sm font-semibold text-primary">Revise incorrect answers →</Link>
+        </div>
+      </section>
       <div id="goal" className="scroll-mt-20">
         <GoalTracker target={profile.target_band} overall={overall} skills={goalSkills} />
       </div>

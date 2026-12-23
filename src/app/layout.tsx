@@ -1,3 +1,4 @@
+import { Campaign } from "@/components/dashboard/campaign";
 import type { Metadata } from "next";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { Bricolage_Grotesque, Hanken_Grotesk, Geist_Mono } from "next/font/google";
@@ -67,6 +68,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          {process.env.DASHBOARD_GROWTH==="1" && <Campaign/>}
           {children}
         </ThemeProvider>
       </body>

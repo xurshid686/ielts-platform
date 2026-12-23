@@ -46,13 +46,14 @@ export function FocusArea({
       {/* Question-type breakdown */}
       <Card>
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-medium text-muted">Question-type accuracy</h3>
+          <h3 className="text-sm font-medium text-muted">Reading practice by topic</h3>
           {weakest && (
             <span className="inline-flex items-center gap-1 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-semibold text-danger">
-              <Target className="h-3 w-3" /> Weakest: {weakest.type}
+              <Target className="h-3 w-3" /> Focus: {weakest.type}
             </span>
           )}
         </div>
+        <p className="mb-3 text-xs text-muted">Each percentage uses the full score of papers containing that question type. A paper may appear in several groups.</p>
         <ul className="space-y-2.5">
           {top.map((s) => (
             <li key={s.type}>

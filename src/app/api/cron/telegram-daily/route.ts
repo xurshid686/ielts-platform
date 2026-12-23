@@ -1,3 +1,4 @@
+import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { secretsMatch } from "@/lib/telegram/auth";
 import {
@@ -54,7 +55,15 @@ export async function GET(req: Request) {
     }
     // A Mini App button: the paper opens inside Telegram, signed in (/tg). English, like the text:
     // a cron has no update to read the student's app language from.
-    const res = await sendStudentText(r.chat_id, msg.text, startTestKeyboard("en", SITE_URL, msg.path));
+    let text = msg.text;
+    // Optional Monday summary, in the existing opted-in daily message only.
+    if(process.env.TELEGRAM_WEEKLY_SUMMARY==="1" && new Date(day+"T00:00:00Z").getUTCDay()===1){
+      const since=new Date(Date.parse(day+"T00:00:00+05:00")-7*86400000).toISOString();
+      const {data}=await createAdminClient().from("weekly_reports").select("id,tests_completed")
+        .eq("user_id",r.user_id).gte("created_at",since).order("created_at",{ascending:false}).limit(1).maybeSingle();
+      if(data)text+="\n\nWeekly report · "+data.tests_completed+" tests\n"+SITE_URL+"/reports/"+data.id;
+    }
+    const res = await sendStudentText(r.chat_id, text, startTestKeyboard("en", SITE_URL, msg.path));
     if (res.ok) {
       out.sent++;
       await markDailySent(r.user_id, day);

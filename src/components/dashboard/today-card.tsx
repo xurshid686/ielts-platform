@@ -131,13 +131,13 @@ export function TodayCard({ latestId, day, first, pick, doneBands, passesLeft, s
               <p className="mt-3 text-sm">
                 {pick.weak ? (
                   <>
-                    Trains <strong>{pick.weak.type}</strong>, your weakest question type
-                    <span className="text-muted"> ({pick.weak.accuracy}% correct so far)</span>.
+                    Trains <strong>{pick.weak.type}</strong>
+                    <span className="text-muted"> ({pick.weak.accuracy}% across tests with this type)</span>.
                   </>
                 ) : first ? (
                   "The real exam screen, and your band the moment you submit."
                 ) : (
-                  "Picked to match your level. A few more tests and we'll aim it at your weakest question type."
+                  "Picked to match your level. A few more tests and we'll aim it at a topic to practise."
                 )}
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
