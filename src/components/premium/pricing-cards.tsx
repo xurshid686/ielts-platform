@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Crown, FileDown, Sparkles, Users } from "lucide-react";
-import { CheckoutDialog } from "@/components/premium/checkout-dialog";
+import { CheckoutDialog, noteCheckout } from "@/components/premium/checkout-dialog";
 import type { PayProvider } from "@/components/premium/payment-logos";
 import { FRIENDS_PLANS, FRIENDS_SEATS, PREMIUM_PLANS, ULTIMA_PLANS, formatUzs, perPerson } from "@/lib/site";
 
@@ -42,6 +42,9 @@ export function PricingCards({
   libraryTests?: number;
 }) {
   const router = useRouter();
+  useEffect(() => {
+    if (signedIn && !isAdmin) noteCheckout("prices");
+  }, [signedIn, isAdmin]);
   const months0 = PREMIUM_PLANS.map((p) => p.months);
   const [months, setMonths] = useState<number>(
     initialBuy && months0.includes(initialBuy.months) ? initialBuy.months : (months0.at(-1) ?? 1),
