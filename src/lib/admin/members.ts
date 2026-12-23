@@ -14,7 +14,7 @@ export const MEMBER_STAGES = [
   { id: "all", label: "All" },
   { id: "inactive", label: "Inactive 7+ days" },
   { id: "unstarted", label: "No activity after 7 days" },
-  { id: "engaged", label: "Active free students" },
+  { id: "engaged", label: "Active without Premium" },
   { id: "premium", label: "Premium now" },
   { id: "expiring", label: `Ending in ${EXPIRING_DAYS} days` },
   { id: "lapsed", label: `Lapsed, last ${LAPSED_DAYS} days` },
