@@ -59,14 +59,22 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
         }
       />
 
+      <form key={query.q} action="/admin/members" role="search" className="flex flex-wrap gap-2">
+        <input type="hidden" name="stage" value={query.stage} />
+        <input type="hidden" name="sort" value={query.sort} />
+        <input type="search" name="q" aria-label="Search members" placeholder="Search members" defaultValue={query.q}
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-base focus:ring-2 focus:ring-primary" />
+        <button className="min-h-11 rounded-lg bg-foreground px-4 text-sm text-background">Search</button>
+        <Link href="/admin/members" className="inline-flex min-h-11 items-center px-2 text-sm hover:underline">Reset all</Link>
+      </form>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1">
           {MEMBER_STAGES.map((s) => (
             <Link
-              key={s.id}
+              key={s.id} aria-current={query.stage === s.id ? "page" : undefined}
               href={href(query, { stage: s.id })}
               className={cn(
-                "rounded-md border px-2.5 py-1 text-xs font-medium",
+                "inline-flex min-h-11 items-center rounded-md border px-2.5 py-1 text-xs font-medium",
                 query.stage === s.id
                   ? "border-foreground bg-foreground text-background"
                   : "border-border text-muted hover:text-foreground",
@@ -164,6 +172,7 @@ function Row({ u }: { u: MemberTableRow }) {
               {u.hidden_from_leaderboard && <Badge className="ml-1.5">hidden</Badge>}
             </span>
             <span className="block max-w-64 truncate text-xs text-muted">{u.email}</span>
+            <span className="block text-xs text-muted md:hidden">Last active {u.last_activity_date ?? "—"} · {u.xp.toLocaleString("en-US")} XP</span>
           </span>
         </Link>
       </td>
