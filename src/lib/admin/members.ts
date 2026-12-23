@@ -12,6 +12,9 @@ import type { MemberRow } from "@/app/actions/admin";
 
 export const MEMBER_STAGES = [
   { id: "all", label: "All" },
+  { id: "inactive", label: "Inactive 7+ days" },
+  { id: "unstarted", label: "No activity after 7 days" },
+  { id: "engaged", label: "Active free students" },
   { id: "premium", label: "Premium now" },
   { id: "expiring", label: `Ending in ${EXPIRING_DAYS} days` },
   { id: "lapsed", label: `Lapsed, last ${LAPSED_DAYS} days` },
@@ -72,7 +75,19 @@ export async function loadMembersPage(
   const q = query.q.trim().replace(/[,()*\\]/g, "");
   if (q) req = req.or(`email.ilike.%${q}%,name.ilike.%${q}%`);
 
+  // Profile activity uses calendar dates. Use the dashboard's Tashkent day.
+  const localDay = (ago: number) => iso(now + 5 * 3600000 - ago * day).slice(0, 10);
   switch (query.stage) {
+    case "inactive":
+      req = req.neq("role", "admin").eq("is_owner", false).lte("last_activity_date", localDay(7));
+      break;
+    case "unstarted":
+      req = req.neq("role", "admin").eq("is_owner", false).is("last_activity_date", null).lte("created_at", iso(now - 7 * day));
+      break;
+    case "engaged":
+      req = req.neq("role", "admin").eq("is_owner", false).gte("last_activity_date", localDay(6))
+        .gte("streak", 3).or(`premium_until.is.null,premium_until.lte.${iso(now)}`);
+      break;
     case "premium":
       req = req.gt("premium_until", iso(now));
       break;
