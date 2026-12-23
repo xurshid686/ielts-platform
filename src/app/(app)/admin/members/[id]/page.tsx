@@ -45,7 +45,7 @@ export default async function Student360Page({
   const followUps: {tab:Tab;title:string;note:string}[]=[];
   const open=s.reports.filter(r=>r.status==="open").length;
   const pending=s.mocks.filter(m=>m.status==="submitted").length;
-  const drafts=s.writing.filter(w=>!w.submitted_at && w.word_count>0).length;
+  const drafts=s.writing.filter(w=>!w.submitted_at && (w.word_count??0)+(w.word_count2??0)>0).length;
   if(open)followUps.push({tab:"support",title:"Open reports",note:String(open)});
   if(pending)followUps.push({tab:"mocks",title:"Submitted mocks",note:String(pending)});
   if(s.membership.stage==="expiring"||s.membership.stage==="lapsed")followUps.push({tab:"money",title:"Premium "+s.membership.stage,note:p.premium_until?.slice(0,10)??"Review billing"});
