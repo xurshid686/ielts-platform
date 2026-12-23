@@ -6,7 +6,6 @@ import {
   Headphones,
   PenLine,
   Mic,
-  Flame,
   ArrowRight,
   Zap,
   CheckCircle2,
@@ -122,36 +121,38 @@ export default async function Home() {
         </div>
       </header>
 
-      <main className="relative mx-auto max-w-6xl px-6">
+      <main className="study-home relative mx-auto max-w-6xl px-5">
         {/* ---- Hero ---- */}
-        <section className="pb-14 pt-16 text-center sm:pb-20 sm:pt-24">
+        <section className="pb-10 pt-9 text-center sm:pb-16 sm:pt-16">
           {/* Two columns from `lg`: the pitch on the left, one real question
               on the right. Below `lg` it is one centred column and the
               question follows the buttons. */}
           <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-14 lg:text-left">
             <div>
               <div
-                className="animate-rise mx-auto inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-sm font-medium text-primary shadow-soft lg:mx-0"
+                className="study-label"
                 style={{ "--rise-delay": "0ms" } as React.CSSProperties}
               >
-                <Flame className="h-4 w-4 text-warning" /> Build a daily streak. Hit your band.
+                IELTS practice studio
               </div>
 
               <h1
                 className="animate-rise mx-auto mt-7 max-w-4xl text-balance text-[2.5rem] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-6xl lg:mx-0 xl:text-[4rem]"
                 style={{ "--rise-delay": "80ms" } as React.CSSProperties}
               >
-                Practice IELTS the way you{" "}
-                <span className="text-primary">actually test</span>.
+                Practise IELTS.<br />Find your{" "}
+                <em className="relative inline-block text-primary">weak spots.
+                  <svg aria-hidden="true" className="absolute left-0 top-full w-full" viewBox="0 0 300 14" fill="none">
+                    <path d="M3 10Q113 -2 295 6Q190 5 135 11" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+                  </svg>
+                </em>
               </h1>
 
               <p
                 className="animate-rise mx-auto mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-muted lg:mx-0"
                 style={{ "--rise-delay": "160ms" } as React.CSSProperties}
               >
-                Reading, Listening, Writing and Speaking in one place — real tests in the
-                exam format, with instant scoring. Automatic progress tracking and a streak
-                system keep you practising every day.
+                Start with a Reading question. See the sentence that proves the answer, then practise a full test with the clock running.
               </p>
 
               <div
@@ -168,12 +169,12 @@ export default async function Home() {
                   className="h-auto min-h-11 w-full whitespace-normal py-2.5 leading-snug sm:w-auto"
                 >
                   <Link href="/reading">
-                    Try a free Reading test — no account needed{" "}
+                    Start a free Reading test{" "}
                     <ArrowRight className="h-4 w-4 shrink-0" />
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-                  <Link href="/premium">Explore Premium from {PREMIUM_PLANS[0].price}</Link>
+                  <Link href="/premium">Premium from {PREMIUM_PLANS[0].price}</Link>
                 </Button>
               </div>
 
@@ -211,7 +212,7 @@ export default async function Home() {
               className="animate-rise mx-auto w-full max-w-xl lg:max-w-none"
               style={{ "--rise-delay": "400ms" } as React.CSSProperties}
             >
-              <TryQuestion />
+              <div className="study-paper"><TryQuestion /></div>
             </div>
           </div>
 
