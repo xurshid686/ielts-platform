@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Upload } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -58,6 +59,18 @@ export default async function AdminTestsPage({
         title="Tests"
         description={`${tests.length} tests · ${premium} premium · ${tests.length - premium} free. Change tier, track, passage and question types right in the table.`}
       />
+
+      <nav aria-label="Catalogue checks" className="flex flex-wrap gap-2 text-sm">
+        <Link href="/admin/health" className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 hover:border-primary">
+          Catalogue health
+        </Link>
+        <Link href="/admin/reports" className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 hover:border-primary">
+          Tests with open reports · {tests.filter(t => (t.open_reports ?? 0) > 0).length}
+        </Link>
+        <Link href="/admin/discipline" className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 hover:border-primary">
+          Programme days · {disciplineDays.filter(d => d.published).length} published · {disciplineDays.filter(d => !d.published).length} drafts
+        </Link>
+      </nav>
 
       <details open={openUpload} className="group rounded-xl border border-border bg-surface shadow-soft">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[13px] font-semibold">
