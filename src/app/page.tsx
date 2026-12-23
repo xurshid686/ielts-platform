@@ -153,7 +153,7 @@ export default async function Home() {
               </p>
 
               <div
-                className="animate-rise mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row lg:flex-col lg:items-start"
+                className="animate-rise mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap lg:flex-col lg:items-start"
                 style={{ "--rise-delay": "240ms" } as React.CSSProperties}
               >
                 {/* The catalogue is public and a free test is gradeable without an
@@ -171,9 +171,25 @@ export default async function Home() {
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-                  <Link href="/register">Create a free account</Link>
+                  <Link href="/premium">Explore Premium from {PREMIUM_PLANS[0].price}</Link>
                 </Button>
               </div>
+
+              <p className="mt-4 text-sm text-muted">
+                Premium unlocks every Reading and Listening test, 10 AI writing checks
+                per month and instant mock exam entry.
+              </p>
+              <details lang="uz" className="mt-2 text-sm">
+                <summary className="cursor-pointer font-medium text-primary">Premium haqida o‘zbekcha</summary>
+                <p className="mt-2 text-muted">
+                  Barcha Reading va Listening testlarini ishlang, har oy 10 ta yozma
+                  ishingizni sun’iy intellekt yordamida tekshirtiring va sinov imtihoniga
+                  navbatsiz yoziling. To‘lov bir martalik. Obuna avtomatik uzaytirilmaydi.
+                </p>
+                <Link className="mt-2 inline-block font-medium text-primary underline" href="/premium">
+                  Tariflarni ko‘rish
+                </Link>
+              </details>
 
               <ul
                 className="animate-rise mx-auto mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted lg:mx-0 lg:justify-start"
