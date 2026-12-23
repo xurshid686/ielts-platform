@@ -50,32 +50,6 @@ export const metadata = {
  */
 const EYEBROW = "text-xs font-semibold uppercase tracking-[0.14em] text-primary";
 
-/** The struck-through word in the headline: the text stays readable under a hand-drawn line. */
-function Struck({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="relative inline-block whitespace-nowrap text-muted">
-      {children}
-      <svg
-        viewBox="0 0 300 24"
-        preserveAspectRatio="none"
-        aria-hidden
-        className="pointer-events-none absolute left-[-3%] top-[52%] h-[0.4em] w-[106%] -translate-y-1/2 overflow-visible text-primary"
-      >
-        <path
-          d="M4 15 C 70 7, 130 16, 190 10 S 270 7, 296 11"
-          pathLength={1}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={6}
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-          className="strike-draw"
-        />
-      </svg>
-    </span>
-  );
-}
-
 export default async function PremiumPage({
   searchParams,
 }: {
@@ -115,26 +89,18 @@ export default async function PremiumPage({
     : null;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-12 py-4">
+    <div className="study-prices mx-auto max-w-5xl space-y-12 py-4">
       <header className="pt-4 text-center sm:pt-8">
         <p className={EYEBROW}>Premium</p>
         <h1 className="mx-auto mt-4 max-w-4xl text-balance text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
-          <span className="sr-only">We don&rsquo;t sell predictions.</span>
-          <span aria-hidden>
-            We don&rsquo;t sell <Struck>predictions</Struck>.
-          </span>
+          Every test. <em className="text-primary">Your pace.</em>
         </h1>
-        <p className="mt-3 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">Nobody honestly can.</p>
-        <p className="mt-4 text-lg font-semibold tabular-nums sm:text-xl">
-          <a href="#prices" className="underline-offset-4 hover:underline">
-            {monthPlan.price} for a month, {quarterPlan.price} for three.
-          </a>
+        <p className="mx-auto mt-5 max-w-xl text-balance text-lg text-muted">
+          Unlock the full Reading and Listening library, instant mock entry and 10 AI writing checks each month.
         </p>
-        <p className="mx-auto mt-5 max-w-2xl text-balance text-muted sm:text-lg">
-          Nobody knows what will be on your exam: not us, and not anyone selling &ldquo;leaked&rdquo; or
-          &ldquo;predicted&rdquo; questions. What we can give you is easy access to more real IELTS-format
-          practice than you can finish, on the same screen you&rsquo;ll see on test day.
-        </p>
+        <a className="mt-4 inline-block font-semibold text-primary underline underline-offset-4" href="#prices">
+          {monthPlan.price} for one month · {quarterPlan.price} for three
+        </a>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {active && profile?.premium_until && (
             <p className="inline-flex items-center gap-2 rounded-full border border-premium/30 bg-premium/5 px-4 py-1.5 text-sm font-medium">
@@ -151,7 +117,23 @@ export default async function PremiumPage({
         </div>
       </header>
 
-      {/* What we offer instead of predictions: the two promises (owner, 2026-12-01). */}
+      <div id="prices" className="scroll-mt-24 space-y-6">
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">Choose your study period</h2>
+        <PricingCards
+          signedIn={!!profile}
+          email={profile?.email ?? null}
+          isAdmin={isAdmin}
+          premiumActive={active}
+          ultimaActive={ultimaActive}
+          inGroup={inGroup}
+          premiumTests={premiumTests}
+          providers={providers}
+          initialBuy={initialBuy}
+          libraryTests={libraryTests}
+        />
+      </div>
+
+      {/* Inside your membership of predictions: the two promises (owner, 2026-12-01). */}
       <section aria-labelledby="instead" className="border-y border-border py-10 sm:py-12">
         <h2 id="instead" className={`${EYEBROW} text-center`}>
           What we offer instead
@@ -197,22 +179,6 @@ export default async function PremiumPage({
           </div>
         </div>
       </section>
-
-      <div id="prices" className="scroll-mt-24 space-y-6">
-        <h2 className="text-center text-2xl font-bold sm:text-3xl">How long do you want access?</h2>
-        <PricingCards
-          signedIn={!!profile}
-          email={profile?.email ?? null}
-          isAdmin={isAdmin}
-          premiumActive={active}
-          ultimaActive={ultimaActive}
-          inGroup={inGroup}
-          premiumTests={premiumTests}
-          providers={providers}
-          initialBuy={initialBuy}
-          libraryTests={libraryTests}
-        />
-      </div>
 
       {/* Ways to pay */}
       <section aria-labelledby="ways-to-pay" className="rounded-3xl border border-border bg-surface-2/60 p-6 sm:p-8">
