@@ -84,6 +84,8 @@ export default async function Home() {
   // A figure of zero is left out: "0 tests" is worse than no figure.
   const stats = await getSiteStats();
   const friendsQuarter = FRIENDS_PLANS.find((p) => p.months === 3) ?? FRIENDS_PLANS[FRIENDS_PLANS.length - 1];
+  const feedback = process.env.APPROVED_STUDENT_QUOTE?.trim();
+  const attribution = process.env.APPROVED_STUDENT_ATTRIBUTION?.trim();
   const figures = stats
     ? [
         { n: stats.reading, label: "Reading tests" },
@@ -255,6 +257,22 @@ export default async function Home() {
             </dl>
           </section>
         )}
+
+        {(stats?.submissions || (feedback && attribution)) ? (
+          <section aria-label="Practice on MockOnline" className="mx-auto max-w-2xl px-4 py-6 text-center">
+            {!!stats?.submissions && (
+              <p className="text-lg font-semibold">
+                {stats.submissions.toLocaleString("en-US")} test submissions recorded on MockOnline
+              </p>
+            )}
+            {feedback && attribution && (
+              <figure className="mt-4">
+                <blockquote className="text-lg leading-relaxed">“{feedback}”</blockquote>
+                <figcaption className="mt-2 text-sm text-muted">{attribution}</figcaption>
+              </figure>
+            )}
+          </section>
+        ) : null}
 
         {/* ---- Skill cards ---- */}
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
