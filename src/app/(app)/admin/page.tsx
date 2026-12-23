@@ -93,9 +93,22 @@ export default async function AdminPage({
         }
       />
 
+      <nav aria-label="Admin shortcuts" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          ["/admin/members", "Find a student"],
+          ["/admin/tests?upload=1", "Upload a test"],
+          ["/admin/mocks?tab=mocks", "Mock schedule"],
+          ["/admin/health", "Catalogue health"],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-medium hover:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+            {label}<ArrowRight aria-hidden className="size-4 shrink-0 text-primary" />
+          </Link>
+        ))}
+      </nav>
+
       {/* Work waiting on the owner comes first. Rows are only the jobs that
           have something in them, so a clear queue does not look like five zeros. */}
-      <Panel title="Waiting on you" bodyClassName="p-0">
+      <Panel title={queue.length ? `Waiting on you · ${queue.reduce((sum, item) => sum + item.value, 0)} items` : "Waiting on you"} bodyClassName="p-0">
         {queue.length === 0 ? (
           <Empty>Nothing is waiting.</Empty>
         ) : (
