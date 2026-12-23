@@ -102,6 +102,7 @@ export default async function PremiumPage({
   const providers = enabledProviders();
   const inGroup = profile ? !!(await groupOf(profile.id)) : false;
   const online = providers.length > 0;
+  const methods = providers.map((p) => p === "payme" ? "Payme" : "Click").join(" or ");
   const monthPlan = PREMIUM_PLANS.find((p) => p.months === 1) ?? PREMIUM_PLANS[0];
   const quarterPlan = PREMIUM_PLANS.find((p) => p.months === 3) ?? PREMIUM_PLANS[PREMIUM_PLANS.length - 1];
   const friendsQuarter = FRIENDS_PLANS.find((p) => p.months === 3) ?? FRIENDS_PLANS[FRIENDS_PLANS.length - 1];
@@ -233,13 +234,12 @@ export default async function PremiumPage({
                   Pay online
                 </p>
                 <p className="mt-0.5 text-sm text-muted">
-                  Uzcard, Humo or Visa through Payme or Click. Premium switches on the moment you pay.
+                  Pay through {methods}. Premium switches on the moment you pay.
                 </p>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <PaymentLogo provider="payme" height={18} />
-              <PaymentLogo provider="click" height={18} />
+              {providers.map((provider) => <PaymentLogo key={provider} provider={provider} height={18} />)}
             </div>
           </div>
           )}
@@ -326,7 +326,7 @@ export default async function PremiumPage({
             Press &ldquo;Get Premium&rdquo;, choose the period and how to pay. For Friends, open &ldquo;See how it
             works&rdquo; and pay from the guide.{" "}
             {online
-              ? "With Payme or Click, the plan switches on the moment the payment goes through."
+              ? `With ${methods}, the plan switches on the moment the payment goes through.`
               : "Message our admin on Telegram: we send the payment details and switch your plan on as soon as you pay."}
           </Faq>
           <Faq q="I already have Premium. What happens if I buy more?">
