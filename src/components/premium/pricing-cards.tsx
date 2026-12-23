@@ -72,9 +72,9 @@ export function PricingCards({
 
   return (
     <>
-      {/* Period switch */}
+      <p className="mb-2 text-center text-sm font-semibold">Compare Premium prices</p>
       <div className="flex justify-center">
-        <div className="inline-flex rounded-xl border border-border bg-surface-2 p-1" role="tablist" aria-label="Period">
+        <div className="grid w-full max-w-md grid-cols-2 rounded-xl border border-border bg-surface-2 p-1" role="tablist" aria-label="Period">
           {PREMIUM_PLANS.map((p) => {
             const save = monthly.priceUzs * p.months - p.priceUzs;
             const on = p.months === months;
@@ -84,12 +84,15 @@ export function PricingCards({
                 role="tab"
                 aria-selected={on}
                 onClick={() => setMonths(p.months)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${
                   on ? "bg-surface text-foreground shadow-soft" : "text-muted hover:text-foreground"
                 }`}
               >
-                {p.label}
-                {save > 0 && <span className="ml-1.5 text-xs font-bold text-success">save {formatUzs(save)}</span>}
+                <span className="block">{p.label}</span>
+                <span className="block">{p.price}</span>
+                <span className="block text-xs">
+                  {save > 0 ? `Save ${formatUzs(save)}` : "One-time payment"}
+                </span>
               </button>
             );
           })}
@@ -127,7 +130,7 @@ export function PricingCards({
 
         {/* Premium */}
         <Card highlight>
-          <CardHead title="Premium" tag="Most popular" icon={<Crown className="h-4 w-4" />} />
+          <CardHead title="Premium" tag="For students" icon={<Crown className="h-4 w-4" />} />
           <Price
             main={formatUzs(premium.priceUzs)}
             per={`/ ${premium.label}`}
