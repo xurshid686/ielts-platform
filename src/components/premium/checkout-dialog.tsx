@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Check, Loader2, Send, X } from "lucide-react";
 import { startCheckout } from "@/app/actions/payments";
 import { PaymentLogo, type PayProvider } from "@/components/premium/payment-logos";
@@ -14,6 +14,12 @@ import {
   premiumRequestUrl,
   ultimaRequestUrl,
 } from "@/lib/site";
+
+export function noteCheckout(step: "prices" | "open" | "telegram" | "online") {
+  void fetch(`/api/checkout-step?step=${step}`, {
+    method: "POST", keepalive: true,
+  }).catch(() => undefined);
+}
 
 type Method = PayProvider | "telegram";
 
@@ -50,9 +56,12 @@ export function CheckoutDialog({
   const requestUrl = plan === "ultima" ? ultimaRequestUrl : plan === "friends" ? friendsRequestUrl : premiumRequestUrl;
   const telegramUrl = requestUrl(email, chosen.months);
 
+  useEffect(() => { noteCheckout("open"); }, []);
+
   function go() {
     setError(null);
     if (method === "telegram") {
+      noteCheckout("telegram");
       window.location.assign(telegramUrl);
       return;
     }
@@ -60,6 +69,7 @@ export function CheckoutDialog({
       try {
         const res = await startCheckout(chosen.months, method, plan);
         if (!res.ok) return setError(res.error);
+        noteCheckout("online");
         window.location.assign(res.url);
       } catch {
         setError("Could not open checkout. Check your connection or contact us on Telegram.");
