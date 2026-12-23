@@ -39,7 +39,7 @@ export function TestIndexLinks({
   items,
   skill,
 }: {
-  items: { id: string; slug: string | null; title: string; questionCount: number | null }[];
+  items: { id: string; slug: string | null; title: string; tier: "free" | "premium"; questionCount: number | null }[];
   skill: "reading" | "listening";
 }) {
   if (!items.length) return null;
@@ -52,17 +52,21 @@ export function TestIndexLinks({
         All {items.length} IELTS {label}
       </h2>
       <p className="mt-1 text-sm text-muted">
-        The complete library, in one list. Every paper is free to start.
+        Browse free and Premium papers by title.
       </p>
       <ul className="mt-4 grid gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((t) => (
           <li key={t.id} className="text-sm leading-snug">
             <Link
               href={testPath(skill, t)}
+              prefetch={false}
               className="text-foreground/80 underline-offset-2 hover:text-primary hover:underline"
             >
               {t.title}
             </Link>
+            <span className="ml-1 text-xs text-muted">
+              {t.tier === "premium" ? "Premium" : "Free"}
+            </span>
             {t.questionCount ? (
               <span className="ml-1 text-xs text-muted tabular-nums">({t.questionCount}q)</span>
             ) : null}
