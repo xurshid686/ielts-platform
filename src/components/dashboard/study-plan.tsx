@@ -72,9 +72,9 @@ export function StudyPlan({ account, today, target, days, skills, practice, focu
     const slot = length === 7 && days.length > 0 ? (weekday + i) % 7 : i;
     const main = priorityDays.has(slot);
     const index = Math.ceil(slot * slots / length);
-    const task = left === i + 1 && days.length > 0 ? "review" :
+    const task: keyof typeof routes = left === i + 1 && days.length > 0 ? "review" :
       !days.length && i === 0 ? "reading" : main ? cycle[index] : days.length && slot % 2 ? "review" : cycle[6 - (slot - index)];
-    return { task, main };
+    return { task, main } as const;
   });
   const field="min-h-11 rounded-lg border border-border bg-surface px-2 text-sm text-foreground";
   const challenge = (locale==="uz"?"Bu hafta "+goal+" kun birga IELTS mashq qilaylik!":locale==="ru"?"Давай заниматься IELTS вместе! Дней на этой неделе: "+goal:"Join me for "+goal+" "+(goal===1?"day":"days")+" of IELTS practice this week.")+" https://mockonline.uz/?utm_source=friend&utm_campaign=weekly-practice";
