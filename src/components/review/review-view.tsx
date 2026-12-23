@@ -106,6 +106,13 @@ export function ReviewView({
         </Card>
       ) : (
         <>
+          {rows.length > 0 && (
+            <div className="flex h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+              <div className="bg-success" style={{ width: `${100 * correct / rows.length}%` }} />
+              <div className="bg-danger" style={{ width: `${100 * incorrect / rows.length}%` }} />
+              <div className="bg-muted" style={{ width: `${100 * blank / rows.length}%` }} />
+            </div>
+          )}
           <div className="flex flex-wrap gap-3 text-sm">
             <Legend className="text-success" icon={<Check className="h-4 w-4" />} label={`${correct} correct`} />
             <Legend className="text-danger" icon={<X className="h-4 w-4" />} label={`${incorrect} wrong`} />
