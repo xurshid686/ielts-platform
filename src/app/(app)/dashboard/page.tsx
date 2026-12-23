@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FriendChallenge } from "@/components/dashboard/friend-challenge";
 import { Campaign } from "@/components/dashboard/campaign";
 import { Notices } from "@/components/dashboard/notices";
@@ -40,6 +41,11 @@ export default async function DashboardPage() {
   const atRisk = streakAtRisk(profile.streak, today.practisedToday);
   const snap = skillSnapshot(d.results, d.writingBand);
   const overall = estimatedOverall(snap).band;
+  const gap = overall != null && profile.target_band != null ? Number(profile.target_band) - Number(overall) : null;
+  const trends = (["reading", "listening"] as const).map(skill => {
+    const scores = d.results.filter(r => r.skill === skill && r.band != null).slice(0, 2);
+    return { skill, bands: scores.map(r => Number(r.band).toFixed(1)).reverse() };
+  }).filter(row => row.bands.length);
   const firstName = profile.name?.trim().split(/\s+/)[0] || "there";
 
   const titles = new Map(d.catalogue.map((t) => [t.id, t.title]));
@@ -57,7 +63,7 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">
             {today.greeting}, {firstName}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -85,8 +91,6 @@ export default async function DashboardPage() {
       </header>
 
       {/* The hero: date | today's test | your bands, full width. */}
-      {growthEnabled && <><Campaign signedIn/><Suspense fallback={null}><Notices/></Suspense></>}
-      <Suspense fallback={null}><ContinueWriting userId={profile.id}/></Suspense>
       <TodayCard
         latestId={["reading","listening"].includes(today.doneToday[0]?.skill ?? "") ? today.doneToday[0]?.id : undefined}
         day={today.day}
@@ -97,6 +101,30 @@ export default async function DashboardPage() {
         streak={profile.streak}
         aside={<SkillsSnapshot skills={snap} overall={overall} target={profile.target_band} first={first} />}
       />
+
+      {!first && (
+        <nav aria-label="Practice progress" className="grid gap-3 rounded-2xl border border-border bg-surface p-3 sm:grid-cols-2">
+          <Link href="/dashboard/progress" className="min-w-0 rounded-xl p-3 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary">
+            <span className="block text-sm font-semibold">Recent bands →</span>
+            <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
+              {trends.map(({ skill, bands }) => (
+                <span key={skill} className="capitalize">{skill} {bands.join(" → ")}</span>
+              ))}
+              {!trends.length && "View your practice history"}
+            </span>
+            {gap != null && <span className="mt-1 block text-xs text-muted">
+              {gap > 0 ? gap.toFixed(1) + " below your target" : "At or above your target"} · estimated overall
+            </span>}
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/dashboard/progress#practice-focus" className="inline-flex min-h-11 items-center rounded-xl bg-primary/10 px-3 text-sm font-semibold text-primary hover:underline">What to practise next →</Link>
+            <Link href="/dashboard/mistakes" className="inline-flex min-h-11 items-center px-3 text-sm font-medium hover:underline">Review mistakes</Link>
+          </div>
+        </nav>
+      )}
+
+      {growthEnabled && <><Campaign signedIn/><Suspense fallback={null}><Notices/></Suspense></>}
+      <Suspense fallback={null}><ContinueWriting userId={profile.id}/></Suspense>
 
       <StudyPlan key={profile.id} account={profile.id} today={today.day} target={profile.target_band}
         days={[...new Set([...d.results.map(r => dayIn(r.submitted_at, profile.timezone)), ...d.reports.map(r => dayIn(r.at, profile.timezone))])]}
@@ -111,19 +139,24 @@ export default async function DashboardPage() {
         data-dashboard-grid
         className="grid gap-6 empty:hidden md:grid-cols-2 [&>*]:min-w-0 md:[&>*:last-child:nth-child(odd)]:col-span-2"
       >
-        {d.passes && <PassesCard left={d.passes.left} tests={today.passPicks} />}
+
         <Suspense fallback={null}>
           <MockStatusCard userId={profile.id} />
         </Suspense>
+        <Suspense fallback={null}>
+          <WritingReportsCard reports={d.reports} />
+        </Suspense>
+        <Suspense fallback={null}><LatestReport userId={profile.id}/></Suspense>
+        {d.passes && <PassesCard left={d.passes.left} tests={today.passPicks} />}
         <Suspense fallback={null}>
           <FriendsSlot userId={profile.id} />
         </Suspense>
         <Suspense fallback={null}>
           <TelegramDailyCard userId={profile.id} />
         </Suspense>
-        <Suspense fallback={null}><LatestReport userId={profile.id}/></Suspense>
+
         {growthEnabled && <FriendChallenge/>}
-        <WritingReportsCard reports={d.reports} />
+
       </div>
 
       {!first && (
