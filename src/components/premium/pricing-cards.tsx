@@ -42,6 +42,7 @@ export function PricingCards({
   libraryTests?: number;
 }) {
   const router = useRouter();
+
   const months0 = PREMIUM_PLANS.map((p) => p.months);
   const [months, setMonths] = useState<number>(
     initialBuy && months0.includes(initialBuy.months) ? initialBuy.months : (months0.at(-1) ?? 1),
@@ -54,8 +55,11 @@ export function PricingCards({
   const saved = monthly.priceUzs * months - premium.priceUzs;
   const ultimaMonthly = ULTIMA_PLANS.find((p) => p.months === 1)!;
   const ultimaSaved = ultimaMonthly.priceUzs * months - ultima.priceUzs;
-  const friends = FRIENDS_PLANS.find((p) => p.months === months) ?? FRIENDS_PLANS[0];
-  const friendsAlone = premium.priceUzs * FRIENDS_SEATS - friends.priceUzs;
+  // Friends stays on the 3-month price. The period switch must not make the
+  // 1-month per-person figure the big number.
+  const friends = FRIENDS_PLANS.find((p) => p.months === 3) ?? FRIENDS_PLANS[FRIENDS_PLANS.length - 1];
+  const friendsPremium = PREMIUM_PLANS.find((p) => p.months === friends.months);
+  const friendsAlone = (friendsPremium?.priceUzs ?? 0) * FRIENDS_SEATS - friends.priceUzs;
 
   function buy(plan: Buy["plan"]) {
     if (!signedIn) {
@@ -69,9 +73,9 @@ export function PricingCards({
 
   return (
     <>
-      {/* Period switch */}
+      <p className="mb-2 text-center text-sm font-semibold">Compare Premium prices</p>
       <div className="flex justify-center">
-        <div className="inline-flex rounded-xl border border-border bg-surface-2 p-1" role="tablist" aria-label="Period">
+        <div className="grid w-full max-w-md grid-cols-2 rounded-xl border border-border bg-surface-2 p-1" role="tablist" aria-label="Period">
           {PREMIUM_PLANS.map((p) => {
             const save = monthly.priceUzs * p.months - p.priceUzs;
             const on = p.months === months;
@@ -81,12 +85,15 @@ export function PricingCards({
                 role="tab"
                 aria-selected={on}
                 onClick={() => setMonths(p.months)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${
                   on ? "bg-surface text-foreground shadow-soft" : "text-muted hover:text-foreground"
                 }`}
               >
-                {p.label}
-                {save > 0 && <span className="ml-1.5 text-xs font-bold text-success">save {formatUzs(save)}</span>}
+                <span className="block">{p.label}</span>
+                <span className="block">{p.price}</span>
+                <span className="block text-xs">
+                  {save > 0 ? `Save ${formatUzs(save)}` : "One-time payment"}
+                </span>
               </button>
             );
           })}
@@ -124,7 +131,7 @@ export function PricingCards({
 
         {/* Premium */}
         <Card highlight>
-          <CardHead title="Premium" tag="Most popular" icon={<Crown className="h-4 w-4" />} />
+          <CardHead title="Premium" tag="For students" icon={<Crown className="h-4 w-4" />} />
           <Price
             main={formatUzs(premium.priceUzs)}
             per={`/ ${premium.label}`}
@@ -174,9 +181,10 @@ export function PricingCards({
 
       {/* Friends (0077): one wide card under the three, so the main row stays readable at 1280px. */}
       <section
+        id="friends"
         aria-label="Friends plan"
         data-plan="friends"
-        className="grid gap-6 rounded-2xl border border-border bg-surface p-6 shadow-soft md:grid-cols-[1.1fr_1fr_auto] md:items-center"
+        className="grid scroll-mt-24 gap-6 rounded-2xl border border-border bg-surface p-6 shadow-soft md:grid-cols-[1.1fr_1fr_auto] md:items-center"
       >
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -193,11 +201,11 @@ export function PricingCards({
             </span>
           </div>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
-            <span className="text-4xl font-extrabold tabular-nums tracking-tight">{formatUzs(friends.priceUzs)}</span>
-            <span className="text-sm text-muted">/ {friends.label}</span>
+            <span className="text-4xl font-extrabold tabular-nums tracking-tight">{perPerson(friends)}</span>
+            <span className="text-sm text-muted">per person</span>
           </p>
           <p className="mt-1 text-sm text-muted">
-            {perPerson(friends)} per person, {friends.label}
+            {formatUzs(friends.priceUzs)} for {FRIENDS_SEATS} people, {friends.label}
           </p>
           {friendsAlone > 0 && (
             <p className="mt-0.5 text-sm font-semibold text-success">

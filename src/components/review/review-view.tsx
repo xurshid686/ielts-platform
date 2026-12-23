@@ -106,6 +106,13 @@ export function ReviewView({
         </Card>
       ) : (
         <>
+          {rows.length > 0 && (
+            <div className="flex h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+              <div className="bg-success" style={{ width: `${100 * correct / rows.length}%` }} />
+              <div className="bg-danger" style={{ width: `${100 * incorrect / rows.length}%` }} />
+              <div className="bg-muted" style={{ width: `${100 * blank / rows.length}%` }} />
+            </div>
+          )}
           <div className="flex flex-wrap gap-3 text-sm">
             <Legend className="text-success" icon={<Check className="h-4 w-4" />} label={`${correct} correct`} />
             <Legend className="text-danger" icon={<X className="h-4 w-4" />} label={`${incorrect} wrong`} />
@@ -196,9 +203,8 @@ export function ReviewView({
                   <>
                     <p className="mt-1 font-semibold leading-snug">{lockedTest.title}</p>
                     <p className="mt-0.5 text-sm text-muted">
-                      A Premium test with{" "}
-                      <span className="font-medium text-foreground">{focus.type}</span> questions, your
-                      weakest type ({focus.accuracy}%).
+                      Your accuracy on <strong>{focus.type}</strong> is {focus.accuracy}%.
+                      Review your mistakes here, then try this Premium test and compare your accuracy.
                       {lockedCount > 1 ? ` One of ${lockedCount} Premium ${skill} tests.` : ""}
                     </p>
                   </>
@@ -210,8 +216,11 @@ export function ReviewView({
                         : `Every ${skill} test in the real exam interface`}
                     </p>
                     <p className="mt-0.5 text-sm text-muted">
-                      Full answer review with explanations on every one, and your progress tracked
-                      across all of them.
+                      {focus
+                        ? `Your lowest accuracy is in ${focus.type} (${focus.accuracy}%). Review those questions before your next timed ${skill} test.`
+                        : rows.some((r) => r.status !== "correct")
+                          ? `Review the ${rows.filter((r) => r.status !== "correct").length} missed or blank answers below. Then try a fresh ${skill} test under timed conditions.`
+                          : `Try another timed ${skill} test and compare your scores in your progress report.`}
                     </p>
                   </>
                 )}
