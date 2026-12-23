@@ -225,12 +225,13 @@ export function AdminMocks({
   return (
     <div className="space-y-5">
       {/* Workload — each count is a filter. */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
         {(
           [
             { label: "Requests waiting", value: scopedPending.length, patch: { tab: "requests", stage: null } },
             { label: "Needs grading", value: count("needs_grading"), patch: { tab: "results", stage: "needs_grading" } },
             { label: "Ready to release", value: count("ready_to_release"), patch: { tab: "results", stage: "ready_to_release" } },
+            { label: "Released", value: count("released"), patch: { tab: "results", stage: "released" } },
             { label: "In progress", value: count("in_progress"), patch: { tab: "results", stage: "in_progress" } },
           ] as const
         ).map((w) => {
@@ -238,7 +239,8 @@ export function AdminMocks({
           return (
             <button
               key={w.label}
-              onClick={() => go(w.patch)}
+              aria-pressed={active}
+              onClick={() => go({ ...w.patch, q: null, from: null, to: null })}
               className={cn(
                 "rounded-xl border px-3 py-2.5 text-left transition-colors hover:border-primary/40",
                 active ? "border-primary bg-primary/10" : w.value > 0 ? "border-primary/30 bg-primary/5" : "border-border bg-surface",
