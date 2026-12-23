@@ -20,6 +20,18 @@ import { ageLabel, asDashboardStats, type DashboardStats, type Range } from "@/l
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const rpcClient = async () => (await createClient()) as any;
 
+export async function checkoutSummary(days: Range) {
+  try {
+    const { data, error } = await (await rpcClient()).rpc("checkout_summary", { p_days: days });
+    if (error || !data || !["visitors", "opened", "telegram", "online", "paid"].every(
+      (key) => Number.isSafeInteger(data[key]) && data[key] >= 0
+    )) return null;
+    return data as { visitors: number; opened: number; telegram: number; online: number; paid: number };
+  } catch {
+    return null;
+  }
+}
+
 export async function loadDashboardStats(days: Range): Promise<DashboardStats> {
   const { data, error } = await (await rpcClient()).rpc("admin_dashboard_stats", { p_days: days });
   if (error) throw new Error(`[admin] dashboard stats failed: ${error.message}`);
