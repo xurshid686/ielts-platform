@@ -22,26 +22,45 @@ export function UploadForm({ disciplineDays = [] }: { disciplineDays?: UploadDay
   const [track, setTrack] = useState("regular");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const [titles,setTitles]=useState<string[]>([]);
+  const [log,setLog]=useState<string[]>([]);
+  const [finished,setFinished]=useState<number[]>([]);
   async function action(formData: FormData) {
-    setLoading(true);
-    setMsg(null);
-    const res = await uploadTest(formData);
-    setLoading(false);
-    if (res.ok) {
-      setMsg({ ok: true, text: "Test uploaded." });
-      formRef.current?.reset();
-      router.refresh();
-    } else {
-      setMsg({ ok: false, text: res.error });
+    const files=formData.getAll("file").filter((x):x is File=>x instanceof File && x.size>0);
+    const batch=files.length>1;
+    if(files.length===0 || files.length>20 || (batch && (track==="discipline" || titles.some(t=>!t.trim()) || new Set(titles.map(t=>t.trim().toLowerCase())).size!==files.length))){
+      setMsg({ok:false,text:"Select 1–20 files with unique titles. Upload Discipline papers individually."}); return;
     }
+    if(batch && !window.confirm("Publish the remaining tests with these shared settings?"))return;
+    setLoading(true);setMsg(null);setLog([]);
+    const completed=new Set(finished);
+    try {
+      for(const [i,file] of files.entries()){
+        if(completed.has(i))continue;
+        formData.set("file",file);
+        if(batch)formData.set("title",titles[i].trim());
+        try{
+          const res=await uploadTest(formData);
+          if(res.ok){completed.add(i);setFinished([...completed]);}
+          setLog(old=>[...old,file.name+" · "+(res.ok?"Published":res.error)]);
+        }catch{
+          setLog(old=>[...old,file.name+" · Upload interrupted. Check the catalogue before retrying."]);break;
+        }
+      }
+      const ok=completed.size===files.length;
+      setMsg({ok,text:completed.size+" of "+files.length+" published."});
+      if(ok){formRef.current?.reset();setTitles([]);setFinished([]);setTrack("regular");setSkill("reading");setKind("single");}
+      if(completed.size)router.refresh();
+    }finally{setLoading(false);}
   }
 
   return (
-    <form ref={formRef} action={action} className="space-y-4">
+    <form ref={formRef} onSubmit={e=>{e.preventDefault();if(!loading)void action(new FormData(e.currentTarget));}} className="space-y-4">
+      <fieldset className="min-w-0 space-y-4" disabled={loading}>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1.5">
           <span className="text-sm font-medium">Title</span>
-          <input name="title" required placeholder="Cambridge 18 — Test 1" className="admin-input" />
+          <input name="title" disabled={titles.length>1} required={titles.length<=1} placeholder="Cambridge 18 — Test 1" className="admin-input" />
         </label>
         <label className="space-y-1.5">
           <span className="text-sm font-medium">Skill</span>
@@ -142,7 +161,7 @@ export function UploadForm({ disciplineDays = [] }: { disciplineDays?: UploadDay
         </label>
         <label className="space-y-1.5 sm:col-span-2">
           <span className="text-sm font-medium">HTML file</span>
-          <input name="file" type="file" accept=".html,text/html" required className="admin-input pt-2" />
+          <input name="file" type="file" multiple onChange={e=>{setFinished([]);setLog([]);setMsg(null);setTitles(Array.from(e.target.files??[],f=>f.name.replace(/\.html?$/i,"").replace(/_/g," ")));}} accept=".html,text/html" required className="admin-input pt-2" />
         </label>
       </div>
 
@@ -170,13 +189,21 @@ export function UploadForm({ disciplineDays = [] }: { disciplineDays?: UploadDay
         but never the answers. A file whose key can&apos;t be read is rejected.
       </p>
 
+      {titles.length>1 && <div className="space-y-2">
+        <h3 className="font-semibold">Batch titles · shared settings apply to every file</h3>
+        {titles.map((title,i)=><label key={i} className="block text-sm">{i+1}. {finished.includes(i)?"Published":"Title"}
+          <input className="admin-input" required disabled={finished.includes(i)} value={title} onChange={e=>setTitles(titles.map((t,j)=>i===j?e.target.value:t))}/>
+        </label>)}
+      </div>}
+      </fieldset>
+      <ul aria-live="polite" className="break-words text-sm">{log.map((item,i)=><li key={i}>{item}</li>)}</ul>
       {msg && (
         <p className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`}>{msg.text}</p>
       )}
 
       <Button type="submit" disabled={loading}>
         <UploadCloud className="h-4 w-4" />
-        {loading ? "Uploading…" : "Upload test"}
+        {loading ? "Uploading…" : titles.length>1 ? "Publish batch" : "Upload test"}
       </Button>
 
       <style jsx>{`

@@ -1,3 +1,4 @@
+import { RevenueBook } from "@/components/admin/revenue-book";
 import Link from "next/link";
 import {
   UserPlus,
@@ -94,37 +95,6 @@ export default async function AdminPage({
 
       {/* Work waiting on the owner comes first. Rows are only the jobs that
           have something in them, so a clear queue does not look like five zeros. */}
-      <Panel title="Checkout" description="Unique signed-in students during the selected period. Repeat visits count once.">
-        {funnel ? (
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {([
-              ["Pricing or checkout", funnel.visitors],
-              ["Opened checkout", funnel.opened],
-              ["Telegram clicks", funnel.telegram],
-              ["Online redirects", funnel.online],
-              ["Online buyers", funnel.paid],
-            ] as const).map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-sm text-muted">{label}</dt>
-                <dd className="text-2xl font-semibold tabular-nums">{value.toLocaleString("en-US")}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p role="status">Checkout data unavailable. Check the checkout funnel migration and database connection.</p>
-        )}
-        <div className="mt-3 space-y-1 text-sm text-muted">
-          {!!funnel?.visitors && (
-            <p>{(100 * funnel.opened / funnel.visitors).toFixed(1)}% opened checkout.
-              {funnel.opened > 0 && ` ${(100 * funnel.telegram / funnel.opened).toFixed(1)}% of those clicked Telegram.`}
-            </p>
-          )}
-          <p>Telegram clicks do not confirm a message or payment. Online buyers have a paid order on or after their first online redirect day in this period.</p>
-          <p>Payme and Click are {ONLINE_PAYMENTS_PAUSED ? "paused by site configuration" : "controlled by merchant settings"}.
-            {" "}Enabled here: {providers.join(", ") || "Telegram only"}.</p>
-        </div>
-      </Panel>
-
       <Panel title="Waiting on you" bodyClassName="p-0">
         {queue.length === 0 ? (
           <Empty>Nothing is waiting.</Empty>
@@ -151,6 +121,22 @@ export default async function AdminPage({
           </p>
         ))}
       </Panel>
+
+      <nav aria-label="Admin shortcuts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          ["/admin/members?stage=expiring", t.premium_expiring_7d+" renewals due", "Ends within 7 days"],
+          ["/admin/members?stage=lapsed","Recover members","Recently expired plans"],
+          ["/admin/tests?upload=1","Publish tests","Single or batch upload"],
+          ["/admin/health","Catalogue health","Reports and search metadata"],
+        ].map(([href,title,desc])=><Link key={href} href={href} className="rounded-xl border border-border bg-surface p-4 hover:border-primary">
+          <strong className="block text-sm text-primary">{title} →</strong><span className="text-xs text-muted">{desc}</span>
+        </Link>)}
+      </nav>
+      <details className="rounded-xl border border-border bg-surface p-4">
+        <summary className="cursor-pointer text-sm font-semibold">Student activity · {cur.signups} signups · {cur.active} active</summary>
+        <p className="mt-2 text-sm">{cur.signups ? cur.signups-cur.activated+" signups without a first test recorded within seven days. Recent signups may still activate." : "No signups in this period."}</p>
+        <p className="mt-1 text-sm text-muted">{cur.active ? (cur.results/cur.active).toFixed(1)+" tests per active student." : "No active students in this period."}</p>
+      </details>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
@@ -210,6 +196,38 @@ export default async function AdminPage({
         />
       </div>
 
+      <Panel title="Checkout" description="Unique signed-in students during the selected period. Repeat visits count once.">
+        {funnel ? (
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {([
+              ["Pricing or checkout", funnel.visitors],
+              ["Opened checkout", funnel.opened],
+              ["Telegram clicks", funnel.telegram],
+              ["Online redirects", funnel.online],
+              ["Online buyers", funnel.paid],
+            ] as const).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="text-2xl font-semibold tabular-nums">{value.toLocaleString("en-US")}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p role="status">Checkout data unavailable. Check the checkout funnel migration and database connection.</p>
+        )}
+        <div className="mt-3 space-y-1 text-sm text-muted">
+          {!!funnel?.visitors && (
+            <p>{(100 * funnel.opened / funnel.visitors).toFixed(1)}% opened checkout.
+              {funnel.opened > 0 && ` ${(100 * funnel.telegram / funnel.opened).toFixed(1)}% of those clicked Telegram.`}
+            </p>
+          )}
+          <p>Telegram clicks do not confirm a message or payment. Online buyers have a paid order on or after their first online redirect day in this period.</p>
+          <p>Payme and Click are {ONLINE_PAYMENTS_PAUSED ? "paused by site configuration" : "controlled by merchant settings"}.
+            {" "}Enabled here: {providers.join(", ") || "Telegram only"}.</p>
+        </div>
+      </Panel>
+
+      <RevenueBook series={series} />
       {/* Friends plan (0077/0078) */}
       <Link
         href="/admin/groups"

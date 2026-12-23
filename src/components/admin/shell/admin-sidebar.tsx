@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -59,6 +60,7 @@ function CountMarks({ counts, compact }: { counts: Count[]; compact?: boolean })
 // v2.1: sits UNDER the site header (h-16) in the site's warm tokens, with the
 // header's own active-link style, so admin reads as part of the same site.
 export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: BadgeCounts }) {
+  const [compact,setCompact] = useState(false);
   const pathname = usePathname() ?? "";
 
   const groups: { title?: string; items: Item[] }[] = [
@@ -73,6 +75,7 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
     {
       title: "Content",
       items: [
+        { href: "/admin/health", label: "Catalogue health", icon: FileText },
         { href: "/admin/tests", label: "Tests", icon: FileText },
         ...(isOwner
           ? [{ href: "/admin/converter", label: "PDF converter", icon: FileUp, counts: [{ n: badges.converter, label: "ready to publish" }] }]
@@ -137,21 +140,22 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
         </div>
       </nav>
 
-      <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 flex-col border-r border-border/60 bg-surface/60 lg:flex">
+      <aside className={cn("sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 flex-col border-r border-border/60 bg-surface/60 lg:flex",compact?"w-16":"w-60")}>
         <div className="space-y-3 px-3 pb-2 pt-4">
-          <div className="flex items-center justify-between px-2">
+          <button type="button" aria-expanded={!compact} aria-label={compact?"Expand sidebar":"Collapse sidebar"} onClick={()=>setCompact(!compact)} className="min-h-9 w-full rounded-lg bg-surface-2 text-sm font-medium hover:text-primary">{compact?"→":"← Collapse menu"}</button>
+          {!compact && <><div className="flex items-center justify-between px-2">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Admin panel</p>
             <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
               {isOwner ? "Owner" : "Admin"}
             </span>
           </div>
-          <AdminSearch />
+          <AdminSearch /></>}
         </div>
 
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3" aria-label="Admin">
           {groups.map((g, i) => (
             <div key={g.title ?? i}>
-              {g.title && (
+              {!compact && g.title && (
                 <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{g.title}</p>
               )}
               <ul className="space-y-0.5">
@@ -162,6 +166,7 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
                     <li key={it.href}>
                       <Link
                         href={it.href}
+                        aria-label={it.label} title={it.label}
                         aria-current={active ? "page" : undefined}
                         className={cn(
                           "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors",
@@ -169,8 +174,8 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
                         )}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{it.label}</span>
-                        <CountMarks counts={waiting(it)} />
+                        {!compact && <span className="truncate">{it.label}</span>}
+                        {!compact && <CountMarks counts={waiting(it)} />}
                       </Link>
                     </li>
                   );
@@ -180,7 +185,7 @@ export function AdminSidebar({ isOwner, badges }: { isOwner: boolean; badges: Ba
           ))}
         </nav>
 
-        <div className="space-y-0.5 border-t border-border/60 px-3 py-3 text-[13px]">
+        <div className={cn(compact && "hidden","space-y-0.5 border-t border-border/60 px-3 py-3 text-[13px]")}>
           <Link
             href="/dashboard"
             className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-muted hover:bg-surface-2 hover:text-foreground"
