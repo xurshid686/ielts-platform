@@ -1,3 +1,4 @@
+import { FriendChallenge } from "@/components/dashboard/friend-challenge";
 import { Campaign } from "@/components/dashboard/campaign";
 import { Notices } from "@/components/dashboard/notices";
 import { growthEnabled } from "@/lib/dashboard-growth";
@@ -121,6 +122,7 @@ export default async function DashboardPage() {
           <TelegramDailyCard userId={profile.id} />
         </Suspense>
         <Suspense fallback={null}><LatestReport userId={profile.id}/></Suspense>
+        {growthEnabled && <FriendChallenge/>}
         <WritingReportsCard reports={d.reports} />
       </div>
 

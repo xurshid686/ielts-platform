@@ -8,12 +8,20 @@ create table public.dashboard_messages(
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default now()+interval '7 days'
 );
+create table public.dashboard_invites(
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  code uuid unique not null default gen_random_uuid()
+);
+alter table public.dashboard_invites enable row level security;
+revoke all on public.dashboard_invites from public,anon,authenticated;
+grant select,insert on public.dashboard_invites to service_role;
 create table public.dashboard_sources(
   user_id uuid primary key references public.profiles(id) on delete cascade,
   source text not null check (source ~ '^[a-z0-9_-]{1,40}$'),
   campaign text not null check (campaign ~ '^[a-z0-9_-]{1,64}$'),
   created_at timestamptz not null default now()
 );
+create index on public.dashboard_sources(source,campaign);
 create table public.dashboard_history(
   id bigint generated always as identity primary key,
   occurred_at timestamptz not null default now(),

@@ -42,6 +42,15 @@ export default async function Student360Page({
   const tab: Tab = TABS.some((t) => t.id === tabParam) ? (tabParam as Tab) : "tests";
   const p = s.profile;
 
+  const followUps: {tab:Tab;title:string;note:string}[]=[];
+  const open=s.reports.filter(r=>r.status==="open").length;
+  const pending=s.mocks.filter(m=>m.status==="submitted").length;
+  const drafts=s.writing.filter(w=>!w.submitted_at && w.word_count>0).length;
+  if(open)followUps.push({tab:"support",title:"Open reports",note:String(open)});
+  if(pending)followUps.push({tab:"mocks",title:"Submitted mocks",note:String(pending)});
+  if(s.membership.stage==="expiring"||s.membership.stage==="lapsed")followUps.push({tab:"money",title:"Premium "+s.membership.stage,note:p.premium_until?.slice(0,10)??"Review billing"});
+  if(drafts)followUps.push({tab:"writing",title:"Writing drafts",note:String(drafts)});
+  if(!s.resultsTotal)followUps.push({tab:"tests",title:"No scored tests yet",note:"Check activity"});
   const counts: Record<Tab, number> = {
     tests: s.resultsTotal,
     mocks: s.mocks.length,
@@ -122,6 +131,12 @@ export default async function Student360Page({
           </dd>
         </dl>
       </section>
+
+      {!!followUps.length && <nav aria-label="Student follow-ups" className="flex flex-wrap gap-2">
+        {followUps.map(f=><Link key={f.tab} href={"/admin/members/"+p.id+"?tab="+f.tab} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:border-primary">
+          {f.title} · <strong className="text-primary">{f.note} →</strong>
+        </Link>)}
+      </nav>}
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="order-2 min-w-0 space-y-4 xl:order-1">

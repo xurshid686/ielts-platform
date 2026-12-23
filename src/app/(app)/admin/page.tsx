@@ -132,6 +132,12 @@ export default async function AdminPage({
           <strong className="block text-sm text-primary">{title} →</strong><span className="text-xs text-muted">{desc}</span>
         </Link>)}
       </nav>
+      <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-primary" aria-label="Mock exam tools">
+        <Link href="/admin/mocks?tab=mocks">Mock schedule →</Link>
+        <Link href="/admin/mocks?tab=results&stage=in_progress">In progress →</Link>
+        <Link href="/admin/mocks?tab=results&stage=needs_grading">Grade submissions →</Link>
+        <Link href="/admin/mocks?tab=results&stage=ready_to_release">Release results →</Link>
+      </nav>
       <details className="rounded-xl border border-border bg-surface p-4">
         <summary className="cursor-pointer text-sm font-semibold">Student activity · {cur.signups} signups · {cur.active} active</summary>
         <p className="mt-2 text-sm">{cur.signups ? cur.signups-cur.activated+" signups without a first test recorded within seven days. Recent signups may still activate." : "No signups in this period."}</p>

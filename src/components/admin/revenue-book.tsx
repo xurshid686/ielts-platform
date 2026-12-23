@@ -1,19 +1,11 @@
 "use client";
+import { groupSeries } from "@/lib/dashboard-summary";
 import { useState } from "react";
 import type { SeriesPoint } from "@/lib/admin/stats-shared";
 
 export function RevenueBook({series}:{series:SeriesPoint[]}){
   const [unit,setUnit]=useState("Week");
-  const buckets=new Map<string,{revenue:number;paid:number;results:number;signups:number}>();
-  for(const row of series){
-    const d=new Date(row.day+"T00:00:00Z");
-    if(unit==="Week")d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
-    const key=unit==="Month"?row.day.slice(0,7):d.toISOString().slice(0,10);
-    const x=buckets.get(key)??{revenue:0,paid:0,results:0,signups:0};
-    for(const metric of ["revenue","paid","results","signups"] as const)x[metric]+=Number(row[metric])||0;
-    buckets.set(key,x);
-  }
-  const rows=[...buckets].sort(([a],[b])=>b.localeCompare(a));
+  const rows=groupSeries(series,unit);
   const heads=["Period start","Signups","Tests","Orders","Online UZS"];
   const csv=[heads,...rows.map(([date,x])=>[date,x.signups,x.results,x.paid,x.revenue])].map(r=>r.join(",")).join("\r\n");
   return <details className="rounded-xl border border-border bg-surface p-4">

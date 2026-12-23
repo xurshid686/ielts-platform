@@ -1,5 +1,6 @@
 "use client";
 
+import { practiceWindow } from "@/lib/dashboard-summary";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
@@ -43,16 +44,14 @@ export function StudyPlan({ account, today, target, days, skills, practice, focu
   const l = labels[locale];
   const base = Date.parse(today);
   const iso = (i:number) => new Date(base+i*dayMs).toISOString().slice(0,10);
-  const week = Array.from({length:7},(_,i)=>iso(i-6));
-  const done = week.filter(day=>days.includes(day)).length;
-  const left = exam ? Math.round((Date.parse(exam)-base)/dayMs) : NaN;
-  const goal = Number(weekly) || 4;
+  const {week,done,left}=practiceWindow(today,days,exam);
+  const goal = /^[1-7]$/.test(weekly)?Number(weekly):4;
   const sorted = [...skills].sort((a,b)=>(a.band??0)-(b.band??0));
   const routes = {reading:practice,listening:"/listening",writing:"/writing",speaking:"/speaking",review:"/dashboard/mistakes"};
   const names = {reading:l[18],listening:l[19],writing:l[20],speaking:l[21],review:l[7]};
   const plan = [sorted[0].key,"review",sorted[1].key,"speaking",sorted[0].key,sorted[2].key,"review"] as const;
   const field="min-h-10 rounded-lg border border-border bg-surface px-2 text-sm text-foreground";
-  const challenge = "Join me for " + goal + " days of IELTS practice this week at https://mockonline.uz/?utm_source=friend&utm_campaign=weekly-practice";
+  const challenge = (locale==="uz"?"Bu hafta "+goal+" kun birga IELTS mashq qilaylik!":locale==="ru"?"Давай заниматься IELTS вместе! Дней на этой неделе: "+goal:"Join me for "+goal+" "+(goal===1?"day":"days")+" of IELTS practice this week.")+" https://mockonline.uz/?utm_source=friend&utm_campaign=weekly-practice";
   return <section className="rounded-2xl border border-border bg-surface p-4 shadow-soft sm:p-6">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-lg font-semibold">{l[0]}</h2>
