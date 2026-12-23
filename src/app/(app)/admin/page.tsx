@@ -13,7 +13,7 @@ import { ONLINE_PAYMENTS_PAUSED, enabledProviders } from "@/lib/payments/config"
 import { reportStatusCounts } from "@/lib/test-reports";
 import { formatUzs } from "@/lib/site";
 import { timeAgo } from "@/lib/utils";
-import { backlogAges, loadDashboardStats, loadRecentActivity, type ActivityItem } from "@/lib/admin/stats";
+import { checkoutSummary, backlogAges, loadDashboardStats, loadRecentActivity, type ActivityItem } from "@/lib/admin/stats";
 import { friendsStats } from "@/lib/admin/groups";
 import { RANGES, asRange, pct, pctDelta } from "@/lib/admin/stats-shared";
 import { Badge, Empty, PageHeader, Panel, Segmented, StatTile } from "@/components/admin/ui/primitives";
@@ -31,12 +31,13 @@ export default async function AdminPage({
   await requireAdmin();
   const days = asRange((await searchParams).days);
 
-  const [stats, work, feed, reports, friends] = await Promise.all([
+  const [stats, work, feed, reports, friends, funnel] = await Promise.all([
     loadDashboardStats(days),
     workloadCounts(),
     loadRecentActivity(30),
     reportStatusCounts(),
     friendsStats(days),
+    checkoutSummary(days),
   ]);
   const ages = backlogAges(stats);
   const providers = enabledProviders();
@@ -93,6 +94,37 @@ export default async function AdminPage({
 
       {/* Work waiting on the owner comes first. Rows are only the jobs that
           have something in them, so a clear queue does not look like five zeros. */}
+      <Panel title="Checkout" description="Unique signed-in students during the selected period. Repeat visits count once.">
+        {funnel ? (
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {([
+              ["Pricing or checkout", funnel.visitors],
+              ["Opened checkout", funnel.opened],
+              ["Telegram clicks", funnel.telegram],
+              ["Online redirects", funnel.online],
+              ["Online buyers", funnel.paid],
+            ] as const).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="text-2xl font-semibold tabular-nums">{value.toLocaleString("en-US")}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p role="status">Checkout data unavailable. Check the checkout funnel migration and database connection.</p>
+        )}
+        <div className="mt-3 space-y-1 text-sm text-muted">
+          {!!funnel?.visitors && (
+            <p>{(100 * funnel.opened / funnel.visitors).toFixed(1)}% opened checkout.
+              {funnel.opened > 0 && ` ${(100 * funnel.telegram / funnel.opened).toFixed(1)}% of those clicked Telegram.`}
+            </p>
+          )}
+          <p>Telegram clicks do not confirm a message or payment. Online buyers have a paid order on or after their first online redirect day in this period.</p>
+          <p>Payme and Click are {ONLINE_PAYMENTS_PAUSED ? "paused by site configuration" : "controlled by merchant settings"}.
+            {" "}Enabled here: {providers.join(", ") || "Telegram only"}.</p>
+        </div>
+      </Panel>
+
       <Panel title="Waiting on you" bodyClassName="p-0">
         {queue.length === 0 ? (
           <Empty>Nothing is waiting.</Empty>
