@@ -45,6 +45,10 @@ export default async function AdminPage({
   const { cur, prev } = stats.period;
   const t = stats.totals;
   const series = stats.series;
+  const now = new Date();
+  const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tashkent" }).format(now);
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tashkent", hour: "2-digit", minute: "2-digit" }).format(now);
+  const today = series.find(point => point.day.slice(0, 10) === date);
 
   const activation = pct(cur.activated, cur.signups);
   const activationPrev = pct(prev.activated, prev.signups);
@@ -92,6 +96,46 @@ export default async function AdminPage({
           />
         }
       />
+
+      <section aria-labelledby="daily-heading" className="rounded-xl border border-border bg-surface p-4 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="daily-heading" className="text-lg font-semibold">Today in Tashkent</h2>
+          <form action="/admin" method="get">
+            <input type="hidden" name="days" value={days} />
+            <span className="mr-3 text-xs text-muted">As of {time}</span>
+            <button className="min-h-11 rounded-lg border border-border px-3 text-sm font-medium hover:border-primary">Refresh</button>
+          </form>
+        </div>
+        {today ? (
+          <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              ["New registrations", today.signups.toLocaleString("en-US")],
+              ["Students submitting tests", today.active.toLocaleString("en-US")],
+              ["Tests submitted", today.results.toLocaleString("en-US")],
+              ["Online revenue", formatUzs(Math.round(today.revenue))],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg bg-surface-2 p-3">
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="mt-1 break-words text-xl font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : <p className="py-3 text-sm text-muted">Today’s figures are unavailable.</p>}
+        <h3 className="mb-2 mt-5 text-sm font-semibold">Student follow-up</h3>
+        <nav aria-label="Student follow-up" className="grid gap-2 sm:grid-cols-3">
+          {[
+            ["inactive", "Inactive students", "Last active at least 7 days ago"],
+            ["unstarted", "No recorded activity", "Joined at least 7 days ago"],
+            ["engaged", "Active without Premium", "Active in the past week with a recorded streak of 3+ days"],
+          ].map(([stage, label, detail]) => (
+            <Link key={stage} href={`/admin/members?stage=${stage}&sort=active`}
+              className="rounded-lg border border-border p-3 hover:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+              <span className="flex items-center justify-between text-sm font-medium">{label}<ArrowRight aria-hidden className="size-4 shrink-0 text-primary" /></span>
+              <span className="mt-1 block text-xs text-muted">{detail}</span>
+            </Link>
+          ))}
+        </nav>
+      </section>
 
       <nav aria-label="Admin shortcuts" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
