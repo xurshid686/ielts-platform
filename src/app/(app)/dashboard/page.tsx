@@ -1,3 +1,6 @@
+import { StudyPlan } from "@/components/dashboard/study-plan";
+import { dayIn } from "@/lib/dashboard-shared";
+import { testPath } from "@/lib/tests/ref";
 import { Suspense } from "react";
 import { Flame } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
@@ -78,6 +81,7 @@ export default async function DashboardPage() {
 
       {/* The hero: date | today's test | your bands, full width. */}
       <TodayCard
+        latestId={["reading","listening"].includes(today.doneToday[0]?.skill ?? "") ? today.doneToday[0]?.id : undefined}
         day={today.day}
         first={first}
         pick={today.pick}
@@ -86,6 +90,12 @@ export default async function DashboardPage() {
         streak={profile.streak}
         aside={<SkillsSnapshot skills={snap} overall={overall} target={profile.target_band} first={first} />}
       />
+
+      <StudyPlan key={profile.id} account={profile.id} today={today.day} target={profile.target_band}
+        days={[...new Set([...d.results.map(r => dayIn(r.submitted_at, profile.timezone)), ...d.reports.map(r => dayIn(r.at, profile.timezone))])]}
+        skills={snap} streak={profile.streak}
+        practice={today.pick ? testPath("reading", today.pick.test) : "/reading"}
+        focus={today.pick?.weak?.type ?? null} />
 
       {/* Cards in even rows: two per row on wider screens, and an odd last card spans the row,
           so neither side is ever left empty. A card with nothing to say renders no element at

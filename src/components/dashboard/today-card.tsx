@@ -17,6 +17,7 @@ export type TodayTest = {
 };
 
 type Props = {
+  latestId?: string;
   /** YYYY-MM-DD in the student's zone. */
   day: string;
   first: boolean;
@@ -73,9 +74,9 @@ function DateBlock({ day, done }: { day: string; done: boolean }) {
   );
 }
 
-export function TodayCard({ day, first, pick, doneBands, passesLeft, streak, aside }: Props) {
+export function TodayCard({ latestId, day, first, pick, doneBands, passesLeft, streak, aside }: Props) {
   const done = doneBands.length > 0;
-  const lastBand = doneBands.find((b) => b != null) ?? null;
+  const lastBand = doneBands[0] ?? null;
 
   return (
     <section
@@ -99,8 +100,9 @@ export function TodayCard({ day, first, pick, doneBands, passesLeft, streak, asi
                 </span>
               </h2>
               <p className="mt-1.5 text-sm text-muted">
-                {streak > 0 ? `${streak}-day streak, safe for today.` : "Nice work."} Come back tomorrow for the next one.
+                {streak > 0 ? `${streak}-day streak, safe for today.` : "Nice work."}
               </p>
+              {latestId && <Link className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" href={`/review/${latestId}`}>Review my latest test <ArrowRight className="size-4" /></Link>}
               {pick && (
                 <Link
                   href={testPath("reading", pick.test)}
