@@ -50,6 +50,17 @@ export default async function Student360Page({
   if(pending)followUps.push({tab:"mocks",title:"Submitted mocks",note:String(pending)});
   if(s.membership.stage==="expiring"||s.membership.stage==="lapsed")followUps.push({tab:"money",title:"Premium "+s.membership.stage,note:p.premium_until?.slice(0,10)??"Review billing"});
   if(drafts)followUps.push({tab:"writing",title:"Writing drafts",note:String(drafts)});
+  for (const skill of ["reading", "listening"]) {
+    const bands = s.results.filter(r => r.skill === skill && !r.flagged && r.band != null)
+      .slice(0, 6).map(r => Number(r.band));
+    if (bands.length !== 6) continue;
+    const average = (start: number) => bands.slice(start, start + 3).reduce((a, b) => a + b, 0) / 3;
+    const recent = average(0), previous = average(3);
+    if (previous - recent >= 0.5 - 1e-9) followUps.push({
+      tab: "tests", title: skill === "reading" ? "Reading decline" : "Listening decline",
+      note: `Previous 3 vs latest 3 unflagged scores · ${previous.toFixed(1)} → ${recent.toFixed(1)}`,
+    });
+  }
   if(!s.resultsTotal)followUps.push({tab:"tests",title:"No scored tests yet",note:"Check activity"});
   const counts: Record<Tab, number> = {
     tests: s.resultsTotal,
@@ -138,7 +149,7 @@ export default async function Student360Page({
       </section>
 
       {!!followUps.length && <nav aria-label="Student follow-ups" className="flex flex-wrap gap-2">
-        {followUps.map(f=><Link key={f.tab} href={"/admin/members/"+p.id+"?tab="+f.tab} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:border-primary">
+        {followUps.map(f=><Link key={f.title} href={"/admin/members/"+p.id+"?tab="+f.tab} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:border-primary">
           {f.title} · <strong className="text-primary">{f.note} →</strong>
         </Link>)}
       </nav>}
