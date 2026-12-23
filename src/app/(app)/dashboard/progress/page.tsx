@@ -226,7 +226,7 @@ export default async function ProgressPage() {
       />
       {skillRatings && <SkillRatingsCard data={skillRatings} />}
 
-      <section>
+      <section id="practice-focus" className="scroll-mt-24">
         <h2 className="mb-3 text-lg font-semibold">What to practise next</h2>
         <FocusArea stats={typeStats} weakest={weakQType} recommended={recommended} />
       </section>
