@@ -13,6 +13,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * landing page does not pay four queries per visitor.
  */
 export type SiteStats = {
+  submissions?: number;
   reading: number;
   listening: number;
   task2: number;
@@ -37,11 +38,12 @@ async function countLibrary(): Promise<SiteStats> {
       .eq("published", true)
       .eq("task", task);
 
-  const [reading, listening, task2, task1] = await Promise.all([
+  const [reading, listening, task2, task1, submissions] = await Promise.all([
     tests("reading"),
     tests("listening"),
     questions(2),
     questions(1),
+    db.from("results").select("id", { count: "exact", head: true }).not("submitted_at", "is", null),
   ]);
 
   for (const r of [reading, listening, task2, task1]) {
@@ -51,6 +53,7 @@ async function countLibrary(): Promise<SiteStats> {
   }
 
   return {
+    submissions: submissions.count ?? 0,
     reading: reading.count!,
     listening: listening.count!,
     task2: task2.count!,
@@ -58,7 +61,7 @@ async function countLibrary(): Promise<SiteStats> {
   };
 }
 
-const cachedLibrary = unstable_cache(countLibrary, ["site-stats-v1"], { revalidate: 3600 });
+const cachedLibrary = unstable_cache(countLibrary, ["site-stats-v2"], { revalidate: 3600 });
 
 /** Null when the counts cannot be read — the page then shows no figures at all. */
 export async function getSiteStats(): Promise<SiteStats | null> {

@@ -44,7 +44,7 @@ export default async function LoginPage({
 
       <p className="text-center text-sm text-muted">
         No account?{" "}
-        <Link href="/register" className="font-medium text-primary hover:underline">
+        <Link href={typeof next === "string" && next ? `/register?next=${encodeURIComponent(next)}` : "/register"} className="font-medium text-primary hover:underline">
           Create one
         </Link>
       </p>
