@@ -76,6 +76,11 @@ export default async function Student360Page({
           <p className="text-[13px] text-muted">{p.email}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <PremiumChip until={p.premium_until} membership={p.premium_until ? s.membership : null} />
+            {p.premium_until && (
+              <Link href={`/admin/members/${p.id}?tab=money`} className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4">
+                Premium {s.membership.stage === "lapsed" ? "ended" : "until"} {p.premium_until.slice(0, 10)} · View billing
+              </Link>
+            )}
             {s.ultima?.active && <Badge tone="premium">Ultima until {s.ultima.until.slice(0, 10)}</Badge>}
             {s.trial && (
               <Badge tone={s.trial.active ? "success" : "neutral"}>
