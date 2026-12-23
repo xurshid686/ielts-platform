@@ -53,13 +53,17 @@ export function CheckoutDialog({
   function go() {
     setError(null);
     if (method === "telegram") {
-      window.open(telegramUrl, "_blank", "noopener,noreferrer");
+      window.location.assign(telegramUrl);
       return;
     }
     start(async () => {
-      const res = await startCheckout(chosen.months, method, plan);
-      if (!res.ok) return setError(res.error);
-      window.location.assign(res.url); // the provider's own checkout page
+      try {
+        const res = await startCheckout(chosen.months, method, plan);
+        if (!res.ok) return setError(res.error);
+        window.location.assign(res.url);
+      } catch {
+        setError("Could not open checkout. Check your connection or contact us on Telegram.");
+      }
     });
   }
 
@@ -78,7 +82,7 @@ export function CheckoutDialog({
           <Send className="h-4 w-4 text-[#229ED9]" /> Telegram
         </span>
       ),
-      note: "Message our admin; we send payment details and switch your plan on after you pay.",
+      note: "Send the prepared message in Telegram. Our admin will reply with payment details and activate your plan after payment.",
       enabled: true,
     },
   ];
@@ -89,7 +93,7 @@ export function CheckoutDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
-        className="relative w-full max-w-md rounded-t-2xl border border-border bg-surface p-6 shadow-elevated sm:rounded-2xl"
+        className="relative max-h-[95dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-border bg-surface p-6 shadow-elevated sm:rounded-2xl"
       >
         <button
           onClick={() => !pending && onClose()}
