@@ -33,51 +33,54 @@ const PAGE_CONTENT_UPDATED_AT = new Date("2026-09-03T00:00:00Z");
  * Only non-sensitive columns are selected.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Omit lastModified when we have no reliable edit timestamp.
+  const now = new Date();
+
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
-    { url: `${SITE_URL}/reading`, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/listening`, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/premium`, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE_URL}/reading`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/listening`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/premium`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
   ];
 
-  const db = createAdminClient();
-  type Row = {
-    id: string;
-    slug: string | null;
-    skill: "reading" | "listening";
-    created_at: string;
-    track: string | null;
-  };
-  const rows: Row[] = [];
-  // Use a stable cursor even when dates tie or the server caps the page size.
-  // Fail regeneration on query errors instead of caching a partial catalogue.
-  for (;;) {
-    let query = db
+  try {
+    const { data } = await createAdminClient()
       .from("tests")
       .select("id, slug, skill, created_at, track")
       .in("skill", ["reading", "listening"])
-      .order("id", { ascending: true })
-      .limit(500);
-    if (rows.length) query = query.gt("id", rows[rows.length - 1].id);
-    const { data, error } = await query;
-    if (error) throw error;
-    if (!data?.length) break;
-    rows.push(...(data as Row[]));
+      .order("created_at", { ascending: false });
+
+    const rows = (data ?? []) as {
+      id: string;
+      slug: string | null;
+      skill: "reading" | "listening";
+      created_at: string;
+      track: string | null;
+    }[];
+
+    const tests: MetadataRoute.Sitemap = rows
+      .filter((r) => (r.track ?? "regular") === "regular")
+      .map((r) => ({
+        // The SLUG form, matching each page's own canonical tag. A sitemap
+        // that lists the uuid while the page names the slug asks Google to
+        // index one URL and then tells it that URL is not the real one.
+        url: `${SITE_URL}${testPath(r.skill, r)}`,
+        // The LATER of the two: a paper uploaded after the template change is
+        // described by its own upload date, and everything older is described
+        // by the day its page actually gained content. Both are true statements
+        // about when the page last changed.
+        lastModified: new Date(
+          Math.max(new Date(r.created_at).getTime(), PAGE_CONTENT_UPDATED_AT.getTime()),
+        ),
+        changeFrequency: "monthly" as const,
+        priority: 0.8,
+      }));
+
+    return [...staticRoutes, ...tests];
+  } catch {
+    // A sitemap that 500s is worse than a short one — never take the route down
+    // because the database hiccuped.
+    return staticRoutes;
   }
-
-  const tests: MetadataRoute.Sitemap = rows
-    .filter((r) => (r.track ?? "regular") === "regular")
-    .map((r) => ({
-      url: `${SITE_URL}${testPath(r.skill, r)}`,
-      lastModified: new Date(
-        Math.max(new Date(r.created_at).getTime(), PAGE_CONTENT_UPDATED_AT.getTime()),
-      ),
-      changeFrequency: "monthly" as const,
-      priority: 0.8,
-    }));
-
-  return [...staticRoutes, ...tests];
 }

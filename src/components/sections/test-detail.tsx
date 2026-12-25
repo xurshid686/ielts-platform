@@ -270,8 +270,6 @@ async function GuestTestGate({ skill, test }: { skill: "reading" | "listening"; 
               />
               <Link
                 href={`/register?next=${encodeURIComponent(next)}`}
-                rel="nofollow"
-                prefetch={false}
                 className="inline-flex h-10 items-center rounded-lg border border-border px-5 text-sm font-medium hover:bg-surface-2"
               >
                 Create a free account
@@ -281,16 +279,12 @@ async function GuestTestGate({ skill, test }: { skill: "reading" | "listening"; 
             <>
               <Link
                 href={`/register?next=${encodeURIComponent(next)}`}
-                rel="nofollow"
-                prefetch={false}
                 className="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90"
               >
                 Create a free account to start
               </Link>
               <Link
                 href={`/login?next=${encodeURIComponent(next)}`}
-                rel="nofollow"
-                prefetch={false}
                 className="inline-flex h-10 items-center rounded-lg border border-border px-5 text-sm font-medium hover:bg-surface-2"
               >
                 Sign in

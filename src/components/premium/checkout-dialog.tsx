@@ -8,14 +8,12 @@ import {
   FRIENDS_PLANS,
   FRIENDS_SEATS,
   PREMIUM_PLANS,
-  PREMIUM_TELEGRAM_HANDLE,
   ULTIMA_PLANS,
   formatUzs,
   friendsRequestUrl,
   premiumRequestUrl,
   ultimaRequestUrl,
 } from "@/lib/site";
-
 
 type Method = PayProvider | "telegram";
 
@@ -51,24 +49,17 @@ export function CheckoutDialog({
   const period = chosen.label;
   const requestUrl = plan === "ultima" ? ultimaRequestUrl : plan === "friends" ? friendsRequestUrl : premiumRequestUrl;
   const telegramUrl = requestUrl(email, chosen.months);
-  const draft = new URL(telegramUrl).searchParams.get("text");
-
-
 
   function go() {
     setError(null);
     if (method === "telegram") {
-      window.location.assign(telegramUrl);
+      window.open(telegramUrl, "_blank", "noopener,noreferrer");
       return;
     }
     start(async () => {
-      try {
-        const res = await startCheckout(chosen.months, method, plan);
-        if (!res.ok) return setError(res.error);
-        window.location.assign(res.url);
-      } catch {
-        setError("Could not open checkout. Check your connection or contact us on Telegram.");
-      }
+      const res = await startCheckout(chosen.months, method, plan);
+      if (!res.ok) return setError(res.error);
+      window.location.assign(res.url); // the provider's own checkout page
     });
   }
 
@@ -87,7 +78,7 @@ export function CheckoutDialog({
           <Send className="h-4 w-4 text-[#229ED9]" /> Telegram
         </span>
       ),
-      note: `Send the draft to ${PREMIUM_TELEGRAM_HANDLE}. Our admin will reply with payment details and activate your plan after payment.`,
+      note: "Message our admin; we send payment details and switch your plan on after you pay.",
       enabled: true,
     },
   ];
@@ -98,7 +89,7 @@ export function CheckoutDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
-        className="relative max-h-[95dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-border bg-surface p-6 shadow-elevated sm:rounded-2xl"
+        className="relative w-full max-w-md rounded-t-2xl border border-border bg-surface p-6 shadow-elevated sm:rounded-2xl"
       >
         <button
           onClick={() => !pending && onClose()}
@@ -168,20 +159,6 @@ export function CheckoutDialog({
           {pending && <Loader2 className="h-4 w-4 animate-spin" />}
           {method === "telegram" ? "Continue on Telegram" : `Pay ${price}`}
         </button>
-        {method === "telegram" && draft && (
-          <details className="mt-3 text-sm">
-            <summary className="cursor-pointer font-medium text-primary">Telegram opened without a message?</summary>
-            <p className="mt-2 text-muted">Copy this request and send it to {PREMIUM_TELEGRAM_HANDLE}.</p>
-            <textarea
-              aria-label="Telegram payment request"
-              readOnly
-              rows={4}
-              value={draft}
-              onFocus={(event) => event.currentTarget.select()}
-              className="mt-2 w-full rounded-lg border border-border bg-surface-2 p-2 text-base"
-            />
-          </details>
-        )}
         <p className="mt-3 text-center text-xs text-muted">One payment. Nothing renews automatically.</p>
       </div>
     </div>

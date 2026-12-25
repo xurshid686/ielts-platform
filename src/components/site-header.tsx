@@ -48,7 +48,7 @@ export function SiteHeader({
 
   return (
     <header className="glass sticky top-0 z-40 border-b border-border/60">
-      <div className={cn("flex h-16 items-center gap-1 min-[380px]:gap-3", inner)}>
+      <div className={cn("flex h-16 items-center gap-3", inner)}>
         <button
           className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-foreground lg:hidden"
           onClick={() => setOpen((o) => !o)}
@@ -60,7 +60,7 @@ export function SiteHeader({
 
         <Link
           href={profile ? "/dashboard" : "/"}
-          className="flex shrink-0 items-center gap-1 text-sm min-[380px]:gap-2.5 min-[380px]:text-base font-semibold"
+          className="flex shrink-0 items-center gap-2.5 font-semibold"
         >
           <Logo size={32} />
           {/* The full name wherever there is room for it: always for a visitor
@@ -103,7 +103,7 @@ export function SiteHeader({
               </Link>
               <Link
                 href="/register"
-                className="inline-flex h-9 items-center rounded-lg bg-primary px-2 text-sm min-[380px]:px-4 font-semibold text-primary-foreground hover:opacity-90"
+                className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"
               >
                 Get started
               </Link>

@@ -118,3 +118,16 @@
     padding: .25rem;
   }
 }
+.library { --rule: color-mix(in srgb,var(--foreground) 17%,transparent); }
+.library .masthead h1 {
+  font-family:var(--font-display),sans-serif;
+  font-weight:650;
+  letter-spacing:-.045em;
+  line-height:1.07;
+  font-size:clamp(1.9rem,3.4vw,3rem);
+  border-left:3px solid var(--primary);
+  padding-left:.65rem;
+  margin-bottom:.4rem;
+}
+.library :is(a,button):focus-visible {outline:3px solid var(--primary);outline-offset:3px}
+.library select {min-height:44px}

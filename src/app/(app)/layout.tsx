@@ -66,10 +66,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   // 3-day trial (0069): a slim line while it runs. Members and admins never see it.
-  const trialEnd = profile.role !== "admin" && !isPremiumActive(profile) && !renewal
-    ? await trialEndsAt(profile.id)
-    : null;
-  const trialDays = trialDaysLeft(trialEnd);
+  const trialDays =
+    profile.role !== "admin" && !isPremiumActive(profile)
+      ? trialDaysLeft(await trialEndsAt(profile.id))
+      : 0;
 
   return (
     <AppShell
@@ -85,9 +85,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {renewal && (
         <PremiumRenewalBanner {...renewal} group={renewalGroup} />
       )}
-      {trialEnd && Date.parse(trialEnd) > Date.now() - 48 * 3600000 && (
-        <TrialBanner days={trialDays} end={trialEnd} />
-      )}
+      {trialDays > 0 && <TrialBanner days={trialDays} />}
       {children}
     </AppShell>
   );

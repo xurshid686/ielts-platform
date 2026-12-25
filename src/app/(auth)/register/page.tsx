@@ -36,7 +36,7 @@ export default async function RegisterPage({
 
       <p className="text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href={typeof next === "string" && next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-medium text-primary hover:underline">
+        <Link href="/login" className="font-medium text-primary hover:underline">
           Sign in
         </Link>
       </p>

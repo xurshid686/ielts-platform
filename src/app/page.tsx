@@ -6,12 +6,12 @@ import {
   Headphones,
   PenLine,
   Mic,
+  Flame,
   ArrowRight,
   Zap,
   CheckCircle2,
   ClipboardCheck,
   Crown,
-  Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { TIERS, type TierName } from "@/lib/rating";
 import { RankBadge } from "@/components/rating/rank-badge";
-import { CONTACT_TELEGRAM_URL, FRIENDS_PLANS, FRIENDS_SEATS, PREMIUM_PLANS, SITE_NAME, perPerson } from "@/lib/site";
+import { CONTACT_TELEGRAM_URL, PREMIUM_PLANS, SITE_NAME } from "@/lib/site";
 import { getSiteStats } from "@/lib/site-stats";
 import { TryQuestion } from "@/components/landing/try-question";
 import { CountUp } from "@/components/landing/count-up";
@@ -82,9 +82,6 @@ export default async function Home() {
   // The library's real size, counted on the server (cached for an hour).
   // A figure of zero is left out: "0 tests" is worse than no figure.
   const stats = await getSiteStats();
-  const friendsQuarter = FRIENDS_PLANS.find((p) => p.months === 3) ?? FRIENDS_PLANS[FRIENDS_PLANS.length - 1];
-  const feedback = process.env.APPROVED_STUDENT_QUOTE?.trim();
-  const attribution = process.env.APPROVED_STUDENT_ATTRIBUTION?.trim();
   const figures = stats
     ? [
         { n: stats.reading, label: "Reading tests" },
@@ -121,42 +118,40 @@ export default async function Home() {
         </div>
       </header>
 
-      <main className="study-home relative mx-auto max-w-6xl px-5">
+      <main className="relative mx-auto max-w-6xl px-6">
         {/* ---- Hero ---- */}
-        <section className="pb-10 pt-9 text-center sm:pb-16 sm:pt-16">
+        <section className="pb-14 pt-16 text-center sm:pb-20 sm:pt-24">
           {/* Two columns from `lg`: the pitch on the left, one real question
               on the right. Below `lg` it is one centred column and the
               question follows the buttons. */}
           <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-14 lg:text-left">
             <div>
               <div
-                className="study-label"
+                className="animate-rise mx-auto inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-sm font-medium text-primary shadow-soft lg:mx-0"
                 style={{ "--rise-delay": "0ms" } as React.CSSProperties}
               >
-                IELTS practice studio
+                <Flame className="h-4 w-4 text-warning" /> Build a daily streak. Hit your band.
               </div>
 
               <h1
                 className="animate-rise mx-auto mt-7 max-w-4xl text-balance text-[2.5rem] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-6xl lg:mx-0 xl:text-[4rem]"
                 style={{ "--rise-delay": "80ms" } as React.CSSProperties}
               >
-                Practise IELTS.<br />Find your{" "}
-                <em className="relative inline-block text-primary">weak spots.
-                  <svg aria-hidden="true" className="absolute left-0 top-full w-full" viewBox="0 0 300 14" fill="none">
-                    <path d="M3 10Q113 -2 295 6Q190 5 135 11" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-                  </svg>
-                </em>
+                Practice IELTS the way you{" "}
+                <span className="text-primary">actually test</span>.
               </h1>
 
               <p
                 className="animate-rise mx-auto mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-muted lg:mx-0"
                 style={{ "--rise-delay": "160ms" } as React.CSSProperties}
               >
-                Start with a Reading question. See the sentence that proves the answer, then practise a full test with the clock running.
+                Reading, Listening, Writing and Speaking in one place — real tests in the
+                exam format, with instant scoring. Automatic progress tracking and a streak
+                system keep you practising every day.
               </p>
 
               <div
-                className="animate-rise mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap lg:flex-col lg:items-start"
+                className="animate-rise mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row lg:flex-col lg:items-start"
                 style={{ "--rise-delay": "240ms" } as React.CSSProperties}
               >
                 {/* The catalogue is public and a free test is gradeable without an
@@ -169,30 +164,14 @@ export default async function Home() {
                   className="h-auto min-h-11 w-full whitespace-normal py-2.5 leading-snug sm:w-auto"
                 >
                   <Link href="/reading">
-                    Start a free Reading test{" "}
+                    Try a free Reading test — no account needed{" "}
                     <ArrowRight className="h-4 w-4 shrink-0" />
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-                  <Link href="/premium">Premium from {PREMIUM_PLANS[0].price}</Link>
+                  <Link href="/register">Create a free account</Link>
                 </Button>
               </div>
-
-              <p className="mt-4 text-sm text-muted">
-                Premium unlocks every Reading and Listening test, 10 AI writing checks
-                per month and instant mock exam entry.
-              </p>
-              <details lang="uz" className="mt-2 text-sm">
-                <summary className="cursor-pointer font-medium text-primary">Premium haqida o‘zbekcha</summary>
-                <p className="mt-2 text-muted">
-                  Barcha Reading va Listening testlarini ishlang, har oy 10 ta yozma
-                  ishingizni sun’iy intellekt yordamida tekshirtiring va sinov imtihoniga
-                  navbatsiz yoziling. To‘lov bir martalik. Obuna avtomatik uzaytirilmaydi.
-                </p>
-                <Link className="mt-2 inline-block font-medium text-primary underline" href="/premium">
-                  Tariflarni ko‘rish
-                </Link>
-              </details>
 
               <ul
                 className="animate-rise mx-auto mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted lg:mx-0 lg:justify-start"
@@ -212,7 +191,7 @@ export default async function Home() {
               className="animate-rise mx-auto w-full max-w-xl lg:max-w-none"
               style={{ "--rise-delay": "400ms" } as React.CSSProperties}
             >
-              <div className="study-paper"><TryQuestion /></div>
+              <TryQuestion />
             </div>
           </div>
 
@@ -259,22 +238,6 @@ export default async function Home() {
           </section>
         )}
 
-        {(stats?.submissions || (feedback && attribution)) ? (
-          <section aria-label="Practice on MockOnline" className="mx-auto max-w-2xl px-4 py-6 text-center">
-            {!!stats?.submissions && (
-              <p className="text-lg font-semibold">
-                {stats.submissions.toLocaleString("en-US")} test submissions recorded on MockOnline
-              </p>
-            )}
-            {feedback && attribution && (
-              <figure className="mt-4">
-                <blockquote className="text-lg leading-relaxed">“{feedback}”</blockquote>
-                <figcaption className="mt-2 text-sm text-muted">{attribution}</figcaption>
-              </figure>
-            )}
-          </section>
-        ) : null}
-
         {/* ---- Skill cards ---- */}
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Feature
@@ -311,7 +274,7 @@ export default async function Home() {
         <h2 className={`pt-12 text-center ${EYEBROW_BASE} text-muted`}>
           When you want more
         </h2>
-        <section className="grid gap-4 pt-4 lg:grid-cols-3">
+        <section className="grid gap-4 pt-4 lg:grid-cols-2">
           <Link
             href="/register?next=%2Fmock"
             className="group flex items-start gap-4 rounded-2xl border border-border bg-surface p-6 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-elevated"
@@ -344,23 +307,6 @@ export default async function Home() {
               </span>
               <span className="mt-1 block text-sm text-muted">
                 Every premium test and instant mock exam entry. {PREMIUM_PLANS.map((p) => `${p.price} for ${p.label}`).join(", ")}.
-              </span>
-            </span>
-          </Link>
-          <Link
-            href="/premium#friends"
-            className="group flex items-start gap-4 rounded-2xl border border-premium/30 bg-premium/5 p-6 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-elevated"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-premium-gradient text-white">
-              <Users className="h-5 w-5" />
-            </span>
-            <span>
-              <span className="flex items-center gap-2 font-semibold">
-                Friends, {perPerson(friendsQuarter)} each
-                <ArrowRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
-              </span>
-              <span className="mt-1 block text-sm text-muted">
-                Premium for {FRIENDS_SEATS} people. {friendsQuarter.price} for 3 months.
               </span>
             </span>
           </Link>

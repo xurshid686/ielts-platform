@@ -25,7 +25,7 @@ export function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="study-auth grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-screen lg:grid-cols-2">
       <aside className="hidden flex-col border-r border-border px-10 py-6 lg:flex xl:px-16">
         <Link href="/" className="flex items-center gap-2.5 self-start text-lg font-semibold">
           <Logo size={38} />
