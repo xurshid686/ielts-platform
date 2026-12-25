@@ -153,12 +153,6 @@ export function TestBrowser({
           { key: "full", label: "Full tests", match: (i) => i.kind === "full" },
         ];
 
-  const counts = useMemo(
-    () => Object.fromEntries(tabDefs.map((t) => [t.key, items.filter(t.match).length])),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, skill],
-  );
-
   // Question types present across the current tests (for the dropdown).
   const availableTypes = useMemo(() => {
     const set = new Set<string>();
@@ -168,10 +162,9 @@ export function TestBrowser({
 
   const activeTab = tabDefs.find((t) => t.key === filter) ?? tabDefs[0];
 
-  const filtered = useMemo(() => {
+  const candidates = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const matched = items.filter((i) => {
-      if (!activeTab.match(i)) return false;
+    return items.filter((i) => {
       if (qType !== "all" && !i.questionTypes.includes(qType)) return false;
       if (q && !i.title.toLowerCase().includes(q) && !(i.subtitle ?? "").toLowerCase().includes(q)) return false;
       if (access === "free" && i.tier === "premium") return false;
@@ -179,6 +172,16 @@ export function TestBrowser({
       return true;
     });
 
+  }, [items, qType, query, access]);
+
+  const counts = useMemo(
+    () => Object.fromEntries(tabDefs.map((t) => [t.key, (practice ? candidates : items).filter(t.match).length])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, skill, practice, candidates],
+  );
+
+  const filtered = useMemo(() => {
+    const matched = candidates.filter(activeTab.match);
     // Free first for a free user, premium first for a subscriber. Newest within
     // each group.
     return matched.sort((a, b) => {
@@ -186,7 +189,7 @@ export function TestBrowser({
       if (byTier !== 0) return byTier;
       return +new Date(b.createdAt) - +new Date(a.createdAt);
     });
-  }, [items, activeTab, qType, query, access, tierRank]);
+  }, [candidates, activeTab, tierRank]);
 
   // Any change to the query or facets produces a different result set, so the
   // cap goes back to the first page — otherwise a search made after "Show more"
@@ -509,7 +512,7 @@ export function TestBrowser({
                   }`}
                 >
                   <div data-paper-meta className="flex items-start justify-between">
-                    <span
+                    {!practice && <span
                       className={`relative flex h-9 w-9 items-center justify-center rounded-xl ${
                         t.kind === "full"
                           ? "bg-accent/15 text-accent"
@@ -526,7 +529,7 @@ export function TestBrowser({
                           <Lock className="h-2.5 w-2.5" />
                         </span>
                       )}
-                    </span>
+                    </span>}
                     {practice && (
                       <svg aria-hidden="true" width="36" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                         <path d={skill === "reading" ? "M2 4h29M2 9h22M2 14h29M2 19h16" : "M2 10v4M6 7v10M10 3v18M14 8v8M18 5v14M22 1v22M26 6v12M30 9v6M34 11v2"} />
