@@ -41,9 +41,8 @@ export default async function DashboardPage() {
   const atRisk = streakAtRisk(profile.streak, today.practisedToday);
   const snap = skillSnapshot(d.results, d.writingBand);
   const overall = estimatedOverall(snap).band;
-  const gap = overall != null && profile.target_band != null ? Number(profile.target_band) - Number(overall) : null;
   const trends = (["reading", "listening"] as const).map(skill => {
-    const scores = d.results.filter(r => r.skill === skill && r.band != null).slice(0, 2);
+    const scores = d.results.filter(r => r.skill === skill && r.band != null).slice(0, 6);
     return { skill, bands: scores.map(r => Number(r.band).toFixed(1)).reverse() };
   }).filter(row => row.bands.length);
   const firstName = profile.name?.trim().split(/\s+/)[0] || "there";
@@ -60,7 +59,7 @@ export default async function DashboardPage() {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">
@@ -79,7 +78,7 @@ export default async function DashboardPage() {
             ) : (
               <span className="text-muted">
                 {first
-                  ? "One test and this page fills in with your band and what to practise next."
+                  ? "Choose a test to start your first study session."
                   : today.practisedToday
                     ? "Good work today. Come back tomorrow to start a streak."
                     : "Do today's test to start a streak."}
@@ -90,7 +89,6 @@ export default async function DashboardPage() {
         <DashboardTabs active="today" />
       </header>
 
-      {/* The hero: date | today's test | your bands, full width. */}
       <TodayCard
         latestId={["reading","listening"].includes(today.doneToday[0]?.skill ?? "") ? today.doneToday[0]?.id : undefined}
         day={today.day}
@@ -102,35 +100,48 @@ export default async function DashboardPage() {
         aside={<SkillsSnapshot skills={snap} overall={overall} target={profile.target_band} first={first} />}
       />
 
-      {!first && (
-        <nav aria-label="Practice progress" className="grid gap-3 rounded-2xl border border-border bg-surface p-3 sm:grid-cols-2">
-          <Link href="/dashboard/progress" className="min-w-0 rounded-xl p-3 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary">
-            <span className="block text-sm font-semibold">Recent bands →</span>
-            <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
-              {trends.map(({ skill, bands }) => (
-                <span key={skill} className="capitalize">{skill} {bands.join(" → ")}</span>
-              ))}
-              {!trends.length && "View your practice history"}
-            </span>
-            {gap != null && <span className="mt-1 block text-xs text-muted">
-              {gap > 0 ? gap.toFixed(1) + " below your target" : "At or above your target"} · estimated overall
-            </span>}
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/dashboard/progress#practice-focus" className="inline-flex min-h-11 items-center rounded-xl bg-primary/10 px-3 text-sm font-semibold text-primary hover:underline">What to practise next →</Link>
-            <Link href="/dashboard/mistakes" className="inline-flex min-h-11 items-center px-3 text-sm font-medium hover:underline">Review mistakes</Link>
-          </div>
-        </nav>
-      )}
+      <Suspense fallback={null}><ContinueWriting userId={profile.id} /></Suspense>
 
-      {growthEnabled && <><Campaign signedIn/><Suspense fallback={null}><Notices/></Suspense></>}
-      <Suspense fallback={null}><ContinueWriting userId={profile.id}/></Suspense>
+      {!first && (
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(21rem,1fr)]">
+          <div className="min-w-0">
+            <RecentActivity items={recent} total={d.results.length} more={{ href: "/dashboard/progress", label: "All results" }} />
+          </div>
+          <section className="flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5" aria-label="Practice progress">
+            <h2 className="text-lg font-semibold">Recent bands</h2>
+            {trends.length ? (
+              <>
+                <p className="text-sm text-muted">Up to six tests per skill, latest on the right</p>
+                {trends.map(({skill,bands}) => (
+                  <div className="mt-4" key={skill}>
+                    <h3 className="mb-1 text-sm font-medium capitalize">{skill}</h3>
+                    <ol className="flex justify-end gap-1.5 text-sm tabular-nums">
+                      {bands.map((band,i) => (
+                        <li key={i} className="flex h-11 w-1/6 flex-col items-center justify-end gap-1 rounded bg-surface-2 pt-1 last:bg-foreground last:font-semibold last:text-background">
+                          {band}
+                          <span aria-hidden className="w-full rounded-b border-b-[3px] border-primary" style={{width: Number(band)/9*100+"%"}} />
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </>
+            ) : <p className="mt-2 text-sm text-muted">Your Reading and Listening scores will appear here.</p>}
+            <nav className="mt-auto flex flex-wrap gap-x-5 pt-4 text-sm font-semibold text-primary">
+              <Link href="/dashboard/progress#practice-focus" className="py-3 hover:underline">Find a focus area →</Link>
+              <Link href="/dashboard/mistakes" className="py-3 hover:underline">Review mistakes</Link>
+            </nav>
+          </section>
+        </div>
+      )}
 
       <StudyPlan key={profile.id} account={profile.id} today={today.day} target={profile.target_band}
         days={[...new Set([...d.results.map(r => dayIn(r.submitted_at, profile.timezone)), ...d.reports.map(r => dayIn(r.at, profile.timezone))])]}
         skills={snap} streak={profile.streak}
         practice={today.pick ? testPath("reading", today.pick.test) : "/reading"}
         focus={today.pick?.weak?.type ?? null} />
+
+      {growthEnabled && <><Campaign signedIn/><Suspense fallback={null}><Notices/></Suspense></>}
 
       {/* Cards in even rows: two per row on wider screens, and an odd last card spans the row,
           so neither side is ever left empty. A card with nothing to say renders no element at
@@ -159,9 +170,7 @@ export default async function DashboardPage() {
 
       </div>
 
-      {!first && (
-        <RecentActivity items={recent} total={d.results.length} more={{ href: "/dashboard/progress", label: "All your progress" }} />
-      )}
+
     </div>
   );
 }

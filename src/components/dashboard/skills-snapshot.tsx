@@ -2,10 +2,6 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { SkillSnapshot } from "@/lib/dashboard-shared";
 
-// Three skills on one band ruler (4-9), with the target as a tick. Speaking is left out on
-// purpose (not sold, owner 2026-11-28). Rendered inside the Today hero (its third zone), so
-// it has no card of its own.
-
 const META = {
   reading: { label: "Reading", bar: "bg-skill-reading", href: "/reading" },
   listening: { label: "Listening", bar: "bg-skill-listening", href: "/listening" },
@@ -30,18 +26,23 @@ export function SkillsSnapshot({
 }) {
   return (
     <div aria-label="Your bands" data-bands className="flex h-full flex-col">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Your bands</h2>
-        <p className="text-sm">
-          <span className="text-muted">Overall </span>
-          <span className="font-display text-xl font-bold tabular-nums">{overall != null ? overall.toFixed(1) : "–"}</span>
-          {target != null && <span className="text-muted tabular-nums"> → {target.toFixed(1)}</span>}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+        <div>
+          <h2 className="text-sm font-medium text-muted">Estimated band</h2>
+          <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">{overall?.toFixed(1) ?? "—"}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-sm text-muted">Target</p>
+          {target != null ? <p className="mt-1 text-4xl font-bold tabular-nums">{Number(target).toFixed(1)}</p>
+            : <Link className="inline-block py-2 font-semibold text-primary underline" href="/dashboard/progress">Set a goal</Link>}
+        </div>
       </div>
-
-      {first ? (
+      {overall != null && <p className="mt-3 text-sm text-muted">
+        Based on {skills.filter(s => s.band != null).map(s => META[s.key].label).join(", ")}
+      </p>}
+      {first && overall == null ? (
         <p className="mt-3 text-sm text-muted">
-          Finish your first test and your Reading, Listening and Writing bands appear here, next to the band you&apos;re aiming for.
+          Start with a Reading or Listening test to see your first estimate. A marked essay adds your Writing score.
         </p>
       ) : (
         <>
@@ -61,7 +62,7 @@ export function SkillsSnapshot({
                         )}
                       </span>
                     </div>
-                    <div className="relative h-2 rounded-full bg-surface-2">
+                    <div className="relative h-2 rounded-full bg-foreground/10">
                       {s.band != null && <div className={`h-full rounded-full ${m.bar}`} style={{ width: `${pct(s.band)}%` }} />}
                       {target != null && (
                         <span
@@ -88,7 +89,7 @@ export function SkillsSnapshot({
         href="/dashboard/progress"
         className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        {target == null && !first ? "Set a target band" : "See your progress"} <ArrowRight className="h-3.5 w-3.5" />
+        See your progress <ArrowRight className="h-3.5 w-3.5" />
       </Link>
     </div>
   );
