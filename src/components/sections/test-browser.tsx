@@ -97,7 +97,10 @@ export function TestBrowser({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [qType, setQType] = useState("all");
-  const [access, setAccess] = useState<Access>("all");
+  const [access, setAccess] = useState<Access>(() =>
+    isGuest && items.some(i => i.tier !== "premium") && items.some(i => i.tier === "premium")
+      ? "free" : "all"
+  );
   // Captured once at mount so "new" is stable across re-renders.
   const [now] = useState(() => Date.now());
   const [visible, setVisible] = useState(PAGE_SIZE);
