@@ -3,7 +3,9 @@ import Link from "next/link";
 import { TrialOffer } from "@/components/premium/trial-offer";
 import { ArrowLeft, ArrowRight, Check, X, CircleSlash, FileQuestion, Crown } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { PremiumContact } from "@/components/premium-contact";
+import { PREMIUM_PLANS, formatUzs } from "@/lib/site";
+import { rawToBand } from "@/lib/ielts/bandTable";
+import { AnswerReview } from "./answer-review";
 
 export type ReviewRow = {
   q: string;
@@ -60,6 +62,7 @@ export function ReviewView({
   // One specific Premium paper that trains that type, for the Premium card.
   lockedTest?: { title: string } | null;
 }) {
+  const goal = nextBand(skill, raw, total, band);
   const accuracy = raw != null && total ? Math.round((raw / total) * 100) : null;
   const correct = rows.filter((r) => r.status === "correct").length;
   const incorrect = rows.filter((r) => r.status === "incorrect").length;
@@ -74,7 +77,7 @@ export function ReviewView({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5">
       <div>
         <Link
           href={backHref ?? `/${skill}`}
@@ -91,12 +94,99 @@ export function ReviewView({
         </p>
       </div>
 
-      {/* Score summary */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SummaryCard label="Band" value={band != null ? band.toFixed(1) : "—"} accent />
-        <SummaryCard label="Score" value={raw != null && total != null ? `${raw}/${total}` : "—"} />
-        <SummaryCard label="Accuracy" value={accuracy != null ? `${accuracy}%` : "—"} />
-        <SummaryCard label="Correct" value={`${correct}`} />
+      <div className={!subjectName && (showUpgrade || focus)
+        ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(21rem,1fr)]"
+        : ""}>
+        <Card className="min-w-0 sm:p-7">
+          <dl className="flex flex-wrap items-end gap-x-8 gap-y-4 tabular-nums">
+            <div>
+              <dt className="text-sm font-medium text-muted">Estimated band</dt>
+              <dd className="mt-1 text-6xl font-bold tracking-tight">{band?.toFixed(1) ?? "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">Score</dt>
+              <dd className="text-2xl font-semibold">{raw != null && total ? raw + "/" + total : "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">Accuracy</dt>
+              <dd className="text-2xl font-semibold">{accuracy == null ? "—" : accuracy + "%"}</dd>
+            </div>
+          </dl>
+          {goal && <p className="my-5 border-l-2 border-primary pl-3 text-sm">
+            <strong>Band {goal.band.toFixed(1)}</strong> would take {goal.extra} more correct
+            {goal.extra === 1 ? " answer" : " answers"} on this test.
+          </p>}
+          {!note && rows.length > 0 && <div className="mt-5 space-y-3">
+            <div className="flex h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+              <div className="bg-success" style={{ width: `${100 * correct / rows.length}%` }} />
+              <div className="bg-danger" style={{ width: `${100 * incorrect / rows.length}%` }} />
+              <div className="bg-muted" style={{ width: `${100 * blank / rows.length}%` }} />
+            </div>
+            <div className="flex flex-wrap gap-3 text-sm">
+              <Legend className="text-success" icon={<Check className="h-4 w-4" />} label={`${correct} correct`} />
+              <Legend className="text-danger" icon={<X className="h-4 w-4" />} label={`${incorrect} wrong`} />
+              <Legend
+                className="text-muted"
+                icon={<CircleSlash className="h-4 w-4" />}
+                label={`${blank} blank`}
+              />
+            </div>
+            <a href="#answers" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
+              Review answers ↓
+            </a>
+          </div>}
+          {!subjectName && nextTest && (
+            <Link href={"/" + skill + "/" + nextTest.id} className="mt-3 flex items-center justify-between gap-4 border-t border-border pt-4 hover:text-primary">
+              <span className="min-w-0">
+                <span className="block text-sm text-muted">{showUpgrade ? "Next free test" : "Next test"}{focus?.nextTrainsIt && " · " + focus.type}</span>
+                <span className="break-words font-semibold">{nextTest.title}</span>
+              </span>
+              <ArrowRight className="size-5 shrink-0" />
+            </Link>
+          )}
+        </Card>
+
+        {!subjectName && (focus || showUpgrade) && (
+          <aside className="min-w-0 rounded-xl border border-border bg-surface-2 p-5 sm:p-6">
+            {focus && (
+              <div className={showUpgrade ? "mb-4 border-b border-border pb-4" : ""}>
+                <h2 className="text-lg font-semibold">Practise {focus.type}</h2>
+                <p className="mt-1 text-sm text-muted">Your accuracy for this question type across your {skill} tests is {focus.accuracy}%.</p>
+              </div>
+            )}
+            {showUpgrade && (trialDays != null ? (
+              <TrialOffer days={trialDays} />
+            ) : (
+              <>
+                <h2 className="flex items-center gap-2 text-lg font-semibold">
+                  <Crown className="size-5 text-primary" /> Premium practice
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed">
+                  {lockedTest && focus ? <>Try <strong>{lockedTest.title}</strong> for more {focus.type} questions. </> : null}
+                  {lockedCount > 0
+                    ? <>Unlock {lockedCount} Premium {skill} {lockedCount === 1 ? "test" : "tests"}.</>
+                    : "Get the full Reading and Listening library and instant mock exam entry."}
+                </p>
+                <dl className="my-4 space-y-2 text-sm">
+                  {PREMIUM_PLANS.map(plan => (
+                    <div key={plan.months} className="flex flex-wrap justify-between gap-1">
+                      <dt>{plan.label}</dt>
+                      <dd className="text-right font-semibold tabular-nums">{plan.price}
+                        {plan.months > 1 && <span className="block text-xs font-normal text-muted">
+                          {formatUzs(Math.round(plan.priceUzs / plan.months))} per month
+                        </span>}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <Link href="/premium?from=review#prices" className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:brightness-95">
+                  Compare Premium plans <ArrowRight className="size-4" />
+                </Link>
+                <p className="mt-2 text-center text-xs text-muted">One payment. No automatic renewal.</p>
+              </>
+            ))}
+          </aside>
+        )}
       </div>
 
       {note ? (
@@ -104,143 +194,21 @@ export function ReviewView({
           <FileQuestion className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
           <p className="text-sm">{note}</p>
         </Card>
-      ) : (
-        <>
-          {rows.length > 0 && (
-            <div className="flex h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-              <div className="bg-success" style={{ width: `${100 * correct / rows.length}%` }} />
-              <div className="bg-danger" style={{ width: `${100 * incorrect / rows.length}%` }} />
-              <div className="bg-muted" style={{ width: `${100 * blank / rows.length}%` }} />
-            </div>
-          )}
-          <div className="flex flex-wrap gap-3 text-sm">
-            <Legend className="text-success" icon={<Check className="h-4 w-4" />} label={`${correct} correct`} />
-            <Legend className="text-danger" icon={<X className="h-4 w-4" />} label={`${incorrect} wrong`} />
-            <Legend
-              className="text-muted"
-              icon={<CircleSlash className="h-4 w-4" />}
-              label={`${blank} blank`}
-            />
-          </div>
-
-          <Card className="overflow-hidden p-0">
-            <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-x-4 border-b border-border bg-surface-2/50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted">
-              <span>Q</span>
-              <span>Your answer</span>
-              <span>Correct answer</span>
-            </div>
-            <ul className="divide-y divide-border">
-              {rows.map((r) => (
-                <li
-                  key={r.q}
-                  className="grid grid-cols-[auto_1fr_1fr] items-start gap-x-4 px-4 py-3 text-sm"
-                >
-                  <span className="flex items-center gap-2 font-semibold tabular-nums">
-                    <StatusDot status={r.status} />
-                    {r.q}
-                  </span>
-                  <span
-                    className={
-                      r.status === "correct"
-                        ? "text-success"
-                        : r.status === "incorrect"
-                          ? "text-danger"
-                          : "italic text-muted"
-                    }
-                  >
-                    {r.yours ?? "— blank —"}
-                  </span>
-                  <span className="text-foreground">{r.accepted.join(" / ") || "—"}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </>
-      )}
-
-      {/* What next — the point of maximum motivation, so it carries the only
-          upgrade prompt on the page. Hidden when an admin is reviewing
-          someone else's attempt. */}
-      {!subjectName && trialDays != null && <TrialOffer days={trialDays} />}
-
+      ) : rows.length > 0 && <AnswerReview key={submittedAt} rows={rows} />}
       {!subjectName && telegramCard}
-
-      {!subjectName && (nextTest || showUpgrade) && (
-        <div className="grid items-start gap-3 sm:grid-cols-2">
-          {nextTest && (
-            <Link href={`/${skill}/${nextTest.id}`} className="group">
-              <Card className="flex h-full flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-elevated">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted">
-                    {focus?.nextTrainsIt ? "Train your weakest type" : "Keep going"}
-                  </p>
-                  <p className="mt-1 font-semibold leading-snug">{nextTest.title}</p>
-                  {focus?.nextTrainsIt ? (
-                    <p className="mt-0.5 text-sm text-muted">
-                      Has <span className="font-medium text-foreground">{focus.type}</span> questions.
-                      You are at {focus.accuracy}% on those so far.
-                    </p>
-                  ) : (
-                    <p className="mt-0.5 text-sm text-muted">
-                      {nextTest.kind === "full" ? "Full test" : "Single passage"} · not attempted yet
-                    </p>
-                  )}
-                </div>
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
-                  Start it <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Card>
-            </Link>
-          )}
-
-          {showUpgrade && (
-            <Card className="flex h-full flex-col justify-between border-premium/30 bg-premium/5">
-              <div>
-                <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-premium">
-                  <Crown className="h-3.5 w-3.5" /> Premium
-                </p>
-                {lockedTest && focus ? (
-                  <>
-                    <p className="mt-1 font-semibold leading-snug">{lockedTest.title}</p>
-                    <p className="mt-0.5 text-sm text-muted">
-                      Your accuracy on <strong>{focus.type}</strong> is {focus.accuracy}%.
-                      Review your mistakes here, then try this Premium test and compare your accuracy.
-                      {lockedCount > 1 ? ` One of ${lockedCount} Premium ${skill} tests.` : ""}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="mt-1 font-semibold leading-snug">
-                      {lockedCount > 0
-                        ? `${lockedCount} more ${skill} tests in the real exam interface`
-                        : `Every ${skill} test in the real exam interface`}
-                    </p>
-                    <p className="mt-0.5 text-sm text-muted">
-                      {focus
-                        ? `Your lowest accuracy is in ${focus.type} (${focus.accuracy}%). Review those questions before your next timed ${skill} test.`
-                        : rows.some((r) => r.status !== "correct")
-                          ? `Review the ${rows.filter((r) => r.status !== "correct").length} missed or blank answers below. Then try a fresh ${skill} test under timed conditions.`
-                          : `Try another timed ${skill} test and compare your scores in your progress report.`}
-                    </p>
-                  </>
-                )}
-              </div>
-              <PremiumContact className="mt-3" />
-            </Card>
-          )}
-        </div>
-      )}
     </div>
   );
 }
 
-function SummaryCard({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
-  return (
-    <Card className={accent ? "bg-primary/5 border-primary/30" : ""}>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-bold tabular-nums ${accent ? "text-primary" : ""}`}>{value}</p>
-    </Card>
-  );
+function nextBand(skill: string, raw: number | null, total: number | null, band: number | null) {
+  if ((skill !== "reading" && skill !== "listening") || total !== 40 ||
+    raw == null || !Number.isInteger(raw) || raw < 0 || raw > 40 ||
+    band == null || rawToBand(skill, raw) !== band) return null;
+  for (let score = raw + 1; score <= total; score++) {
+    const next = rawToBand(skill, score);
+    if (next > band) return { band: next, extra: score - raw };
+  }
+  return null;
 }
 
 function Legend({
@@ -256,26 +224,6 @@ function Legend({
     <span className={`inline-flex items-center gap-1.5 font-medium ${className}`}>
       {icon}
       {label}
-    </span>
-  );
-}
-
-function StatusDot({ status }: { status: ReviewRow["status"] }) {
-  if (status === "correct")
-    return (
-      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-success/15 text-success">
-        <Check className="h-3.5 w-3.5" />
-      </span>
-    );
-  if (status === "incorrect")
-    return (
-      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-danger/15 text-danger">
-        <X className="h-3.5 w-3.5" />
-      </span>
-    );
-  return (
-    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surface-2 text-muted">
-      <CircleSlash className="h-3.5 w-3.5" />
     </span>
   );
 }
