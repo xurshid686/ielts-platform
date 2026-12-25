@@ -24,16 +24,18 @@ export function GuestTestLauncher({
   title,
   skill,
   graded,
+  pilot,
 }: {
   testId: string;
   title: string;
   skill: "reading" | "listening";
   graded: boolean;
+  pilot?: boolean;
 }) {
   const [started, setStarted] = useState(false);
 
   if (started) {
-    return <TestRunner testId={testId} title={title} skill={skill} graded={graded} guest />;
+    return <TestRunner pilot={pilot} testId={testId} title={title} skill={skill} graded={graded} guest />;
   }
 
   return (

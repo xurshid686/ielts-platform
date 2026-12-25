@@ -1,3 +1,4 @@
+import { readingPilot, enhanceReading } from "@/lib/ielts/reading-pilot";
 import { injectScoringBridge } from "@/lib/ielts/scoring-bridge";
 import { sanitizeTestHtml, stripTestHtml, SanitizeIncompleteError } from "@/lib/ielts/sanitize-test-html";
 import { adaptForMock, adaptForReview, type MockServeContext } from "@/lib/ielts/mock-adapter";
@@ -118,6 +119,9 @@ export async function GET(
       html = adaptForMock(stripTestHtml(raw, publicOrigin(req), id), mock);
     } else {
       html = hasKey ? sanitizeTestHtml(raw, publicOrigin(req), id) : injectScoringBridge(raw);
+      if (hasKey && access.row.track !== "mock" && access.row.skill === "reading" && readingPilot(id)) {
+        html = enhanceReading(html);
+      }
     }
   } catch (e) {
     if (e instanceof SanitizeIncompleteError) {

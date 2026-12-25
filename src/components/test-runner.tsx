@@ -28,6 +28,7 @@ type Props = {
   // No account: the attempt is graded but nothing is saved, and the result
   // screen asks them to register rather than showing a streak/rating.
   guest?: boolean;
+  pilot?: boolean;
 };
 
 type Saved = {
@@ -99,6 +100,7 @@ function parseMessage(data: unknown): Submission | null {
 }
 
 export function TestRunner({
+  pilot = false,
   testId,
   title,
   skill,
@@ -272,11 +274,10 @@ export function TestRunner({
           >
             <ArrowLeft className="h-4 w-4" /> Exit
           </button>
-          <span className="truncate text-sm font-medium">{title}</span>
+          {!(pilot && canReview) && <span className="truncate text-sm font-medium">{title}</span>}
           {saved && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Saved · {saved.raw}/{saved.total} · Band{" "}
-              {saved.band}
+            <span className={(pilot ? "hidden sm:inline-flex" : "inline-flex") + " items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success"}>
+              <CheckCircle2 className="h-3.5 w-3.5" /> Saved · {saved.raw}/{saved.total} {(!pilot || saved.total === 40) && <>· Band {saved.band}</>}
             </span>
           )}
           {canReview && (
@@ -284,7 +285,7 @@ export function TestRunner({
               onClick={exit}
               className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
             >
-              <ListChecks className="h-3.5 w-3.5" /> See your answers
+              <ListChecks className="h-3.5 w-3.5" /> {pilot ? "Review & next test" : "See your answers"}
             </button>
           )}
           {saved?.rating?.rated && (
@@ -380,7 +381,7 @@ export function TestRunner({
       )}
 
       {guestScore && (
-        <GuestResult score={guestScore} skill={skill} testId={testId} onClose={doExit} />
+        <GuestResult pilot={pilot} score={guestScore} skill={skill} testId={testId} onClose={doExit} />
       )}
     </div>
   );
@@ -395,11 +396,13 @@ export function TestRunner({
  * product, and handing it to an anonymous visitor would give the answers away.
  */
 function GuestResult({
+  pilot,
   score,
   skill,
   testId,
   onClose,
 }: {
+  pilot: boolean;
   score: { raw: number; total: number; band: number };
   skill: string;
   testId: string;
@@ -408,7 +411,7 @@ function GuestResult({
   const next = encodeURIComponent(`/${skill}/${testId}`);
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="relative w-full max-w-sm rounded-2xl border border-border bg-surface p-6 text-center shadow-xl">
+      <div className={(pilot ? "max-h-full overflow-auto " : "") + "relative w-full max-w-sm rounded-2xl border border-border bg-surface p-6 text-center shadow-xl"}>
         <button
           onClick={onClose}
           className="absolute right-4 top-4 text-muted hover:text-foreground"
@@ -417,6 +420,20 @@ function GuestResult({
           <X className="h-5 w-5" />
         </button>
 
+        {pilot ? (
+          <>
+            <p className="text-sm font-semibold text-muted">{score.total === 40 ? "Reading · full test" : "Reading · passage practice"}</p>
+            <div className="mx-auto my-4 grid size-32 place-items-center rounded-full"
+              style={{ background: "conic-gradient(var(--primary) " + (100 * score.raw / score.total) + "%, var(--surface-2) 0)" }}>
+              <div className="grid size-28 place-items-center rounded-full bg-surface text-3xl font-bold tabular-nums">
+                {score.raw}/{score.total}
+              </div>
+            </div>
+            <p className="font-medium">{Math.round(100 * score.raw / score.total)}% accuracy
+              {score.total === 40 && <> · Estimated band {score.band.toFixed(1)}</>}
+            </p>
+          </>
+        ) : <>
         <p className="text-sm text-muted">Your score</p>
         <p className="mt-1 text-5xl font-extrabold text-primary tabular-nums">
           {score.band.toFixed(1)}
@@ -424,6 +441,7 @@ function GuestResult({
         <p className="text-sm text-muted">
           band · {score.raw}/{score.total} correct
         </p>
+        </>}
 
         <div className="mt-5 rounded-xl border border-primary/25 bg-primary/5 p-4 text-left">
           <p className="text-sm font-semibold">This result was not saved</p>
