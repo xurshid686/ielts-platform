@@ -102,3 +102,19 @@
   .library [data-paper] * {transition:none;translate:none}
 }
 
+.library[data-study="reading"] {
+  & [data-catalogue-grid] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    gap: .875rem;
+  }
+  & [data-paper] > div { padding: .875rem 1rem; }
+  & [data-paper-meta] > svg { width: 26px; height: 18px; }
+  & [data-paper] h3 { margin-top: .5rem; font-size: 1.125rem; }
+  & [data-paper] :is(p,h3):has(+ [data-paper-action]) { margin-bottom: .625rem; }
+  & [data-paper-action] { padding-top: .5rem; }
+  & [data-paper-action] > span:last-child > svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: .25rem;
+  }
+}
