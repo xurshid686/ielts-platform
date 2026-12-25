@@ -6,7 +6,7 @@ import { avg } from "@/lib/utils";
 import { isPremiumActive } from "@/lib/premium";
 import { ultimaPdfIds } from "@/lib/ultima";
 import { hasActiveTrial, passState } from "@/lib/passes";
-import { Card } from "@/components/ui/card";
+import styles from "./practice.module.css";
 import { TestBrowser, type BrowserItem } from "@/components/sections/test-browser";
 import { TestIndexLinks } from "@/components/sections/test-index-links";
 import { RecentBandsChart, type RecentBandPoint } from "@/components/sections/recent-bands";
@@ -15,8 +15,8 @@ import type { Result, Test } from "@/types/database";
 import { rows } from "@/types/database";
 
 const META = {
-  reading: { title: "Reading", icon: BookOpen, blurb: "Academic passages with instant scoring." },
-  listening: { title: "Listening", icon: Headphones, blurb: "Audio tests scored as you submit." },
+  reading: { title: "Reading", icon: BookOpen, blurb: "Practise one passage or take a full Academic Reading test." },
+  listening: { title: "Listening", icon: Headphones, blurb: "Focus on one section or take a full Listening test with audio." },
 } as const;
 
 export async function SkillSection({ skill }: { skill: "reading" | "listening" }) {
@@ -122,81 +122,46 @@ export async function SkillSection({ skill }: { skill: "reading" | "listening" }
     .map((r) => ({ band: Number(r.band), at: r.submitted_at }));
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <Icon className="h-5 w-5" />
-        </div>
+    <div data-study={skill} className={styles.library}>
+      <header className={styles.masthead}>
         <div>
-          <h1 className="text-2xl font-bold">{Meta.title}</h1>
-          <p className="text-muted">{Meta.blurb}</p>
+          <div className={styles.kicker}><Icon size={17} /> IELTS practice</div>
+          <h1>{Meta.title}</h1>
+          <p className="mt-2 text-sm text-muted sm:text-base">{Meta.blurb}</p>
         </div>
-      </div>
-
-      {/* A visitor with no account sees the whole catalogue; this is the only
-          thing asking them to sign up, and it says what they get for it rather
-          than blocking the page. */}
-      {!profile && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 sm:p-4">
-          <p className="text-sm">
-            <span className="font-semibold">
-              {freeTotal} free {skill} tests, open to everyone.
-            </span>{" "}
-            {/* Phones get the short form: the long sentence pushed the first
-                test off the first screen. */}
-            <span className="text-muted sm:hidden">Sign up to save your scores.</span>
-            <span className="hidden text-muted sm:inline">
-              Create a free account to save your scores, see a full answer review and track your
-              band over time.
-            </span>
-          </p>
-          <div className="flex shrink-0 gap-2">
-            <Link
-              href="/register"
-              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"
-            >
-              Create free account
-            </Link>
-            <Link
-              href="/login"
-              className="hidden h-9 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-surface-2 sm:inline-flex"
-            >
-              Sign in
-            </Link>
+        {!profile && (
+          <div className="text-sm sm:text-right">
+            <p className="font-semibold">{freeTotal} free tests available</p>
+            <Link href="/register" className="font-medium text-primary hover:underline">Create a free account</Link>
+            <span className="text-muted"> to save your scores.</span>
+            <Link href="/login" className="ml-2 hidden underline underline-offset-4 sm:inline">Sign in</Link>
           </div>
-        </div>
-      )}
+        )}
+      </header>
 
-      {/* Stats only once there is something real to show. For a new user these
-          read "—", "—", "0" and take the whole first screen, pushing the tests
-          they came for below the fold. */}
       {res.length > 0 && (
-      <section
-        className={recent.length >= 2 ? "grid gap-4 lg:grid-cols-[1fr_1.7fr]" : undefined}
-      >
-        <div
-          className={`grid grid-cols-3 gap-4 ${recent.length >= 2 ? "lg:grid-cols-1" : ""}`}
-        >
-          <Card className="flex flex-col justify-center">
-            <p className="text-sm text-muted">Average band</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{average ?? "—"}</p>
-          </Card>
-          <Card className="flex flex-col justify-center">
-            <p className="text-sm text-muted">Best band</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{best ?? "—"}</p>
-          </Card>
-          <Card className="flex flex-col justify-center">
-            <p className="text-sm text-muted">Tests taken</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{res.length}</p>
-          </Card>
-        </div>
-
-        <RecentBandsChart
-          points={recent}
-          color={skill === "reading" ? "var(--primary)" : "var(--accent)"}
-          avgColor={skill === "reading" ? "var(--accent)" : "var(--primary)"}
-        />
-      </section>
+        <section aria-label="Your progress" className={styles.progress}>
+          <dl className="flex justify-between gap-2 sm:justify-start sm:gap-12">
+            {[
+              ["Average band", average ?? "—"],
+              ["Best band", best ?? "—"],
+              ["Tests taken", res.length],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-muted sm:text-sm">{label}</dt>
+                <dd className="text-xl font-bold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {recent.length >= 2 && (
+            <details className="mt-3">
+              <summary className="w-fit cursor-pointer text-sm font-semibold text-primary">Recent band scores</summary>
+              <div className="mt-3">
+                <RecentBandsChart points={recent} color="var(--primary)" avgColor="var(--accent)" />
+              </div>
+            </details>
+          )}
+        </section>
       )}
 
       {/* ONE catalogue — free and premium together, searchable and filterable.
@@ -205,6 +170,7 @@ export async function SkillSection({ skill }: { skill: "reading" | "listening" }
           reasonable conclusion was that the whole library is paid. Everything
           the viewer can actually start now sorts first. */}
       <TestBrowser
+        practice
         items={items}
         skill={skill}
         canAccessPremium={canAccessPremium}
