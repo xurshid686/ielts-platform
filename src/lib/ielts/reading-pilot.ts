@@ -48,14 +48,14 @@ body.theme-yellow :is(#reviewOverlay,#submissionModal).rp {--ink:#ffff70;--paper
   background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer;
   min-width:42px;min-height:42px;width:auto;height:auto;padding:7px 10px;box-sizing:border-box
 }
-.rp .rp-tools button[aria-pressed=true],#reviewOverlay.rp .review-q.answered {background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.rp .rp-tools button[aria-pressed=true],#reviewOverlay.rp .review-q.answered {background:var(--ink)!important;color:var(--paper)!important;border-color:var(--ink)!important}
 #reviewOverlay.rp #reviewQuestionGrid {display:block;max-height:none;overflow:visible;margin:0;padding:0}
-#reviewOverlay.rp .review-q:not(.answered){border:2px dashed var(--accent);color:var(--accent)}
+#reviewOverlay.rp .review-q:not(.answered){border:1.5px dashed var(--accent)!important;color:var(--accent)!important;background:var(--paper)!important}
 .rp .rp-tiles {gap:7px}
 .rp .rp-label {margin:18px 0 7px;font-size:14px;font-weight:600;line-height:1.4}
 #reviewOverlay.rp .review-actions {position:sticky;bottom:0;z-index:2;justify-content:space-between;margin:18px 0 0;border-top:1px solid var(--line);padding:14px 0 max(14px,env(safe-area-inset-bottom));background:var(--paper)}
 #reviewOverlay.rp .review-actions button {min-height:44px;flex:1 1 auto;margin:0;padding:10px 12px;font-size:15px}
-#reviewOverlay.rp #reviewSubmit {background:#b54212;color:white;border:0;border-radius:8px}
+#reviewOverlay.rp #reviewSubmit {background:#b54212!important;color:white!important;border:0;border-radius:8px}
 .rp .rp-tiles button[data-state=wrong]{color:var(--bad);border-color:currentColor}
 .rp .rp-tiles button[data-state=correct]{color:var(--good)}
 .rp .rp-tiles button[data-state=blank]{border-style:dashed}
