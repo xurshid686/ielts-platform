@@ -487,13 +487,7 @@ h1, h2, h3, h4, h5, h6 {
 .study-auth main > div {border-top:3px solid var(--primary);padding-block:1.5rem}
 .study-auth h1 {font-size:clamp(2rem,4vw,2.75rem)}
 .study-auth aside {background-image:repeating-linear-gradient(transparent 0 35px,color-mix(in srgb,var(--border) 40%,transparent) 35px 36px)}
-.study-prices > header h1 {font-size:clamp(2.6rem,5vw,4.4rem)}
-.study-prices #prices {border-top:1px solid var(--rule);padding-top:1.5rem}
-.study-prices #prices > h2 {font:normal clamp(1.7rem,3vw,2.15rem)/1.15 var(--book);letter-spacing:-.03em}
-.study-prices [aria-label="Prices"] > div {border-radius:10px;box-shadow:none}
-.study-prices [aria-label="Prices"] > div:has([data-buy="premium"]) {
-  border:2px solid var(--primary);box-shadow:0 7px 0 var(--surface-2)
-}
+.study-prices #prices h1 {font-size:clamp(1.85rem,3.6vw,2.85rem);line-height:1.09;color:white}
 .study-prices [data-buy="premium"],[aria-labelledby="checkout-title"] button.bg-premium-gradient {
   background:var(--primary);color:var(--primary-foreground)
 }
@@ -520,7 +514,6 @@ h1, h2, h3, h4, h5, h6 {
   .study-home h1 {margin-block:1rem 1.6rem;font-size:clamp(1.85rem,8.6vw,3rem)}
   .study-home section:first-child p.text-lg {font-size:1rem}
 
-  .study-prices [aria-label="Prices"] > div {padding:1.1rem}
 }
 
 .study-front header nav a:hover {color:var(--primary)}

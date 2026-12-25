@@ -98,9 +98,9 @@ export const FRIENDS_PLANS: Plan[] = [
   { months: 3, label: "3 months", price: formatUzs(249_000), priceUzs: 249_000, usd: "$20", note: `Save ${formatUzs(138_000)}` },
 ];
 
-/** What one seat costs, rounded to 500 so'm: "62 500 so'm". */
+/** Equal share when all seats are filled. Checkout charges the full group price. */
 export function perPerson(plan: Plan): string {
-  return formatUzs(Math.round(plan.priceUzs / FRIENDS_SEATS / 500) * 500);
+  return formatUzs(Math.round(plan.priceUzs / FRIENDS_SEATS));
 }
 
 /** The Friends request link: the owner's chat with a message already typed (see premiumRequestUrl). */
