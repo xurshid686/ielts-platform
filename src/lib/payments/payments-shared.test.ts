@@ -14,8 +14,8 @@ import { PREMIUM_PLANS, formatUzs } from "../site";
 describe("plans", () => {
   it("are priced in so'm on the server", () => {
     expect(PREMIUM_PLANS.map((p) => [p.months, p.priceUzs])).toEqual([
-      [1, 49000],
-      [3, 99000],
+      [1, 25000],
+      [3, 60000],
     ]);
   });
   it("formats so'm", () => {

@@ -10,6 +10,7 @@ import {
   PREMIUM_TELEGRAM_URL,
   ULTIMA_PLANS,
   formatUzs,
+  perPerson,
 } from "@/lib/site";
 import { groupOf } from "@/lib/friends";
 import { ultimaUntil } from "@/lib/ultima";
@@ -18,17 +19,36 @@ import { PaymentLogo } from "@/components/premium/payment-logos";
 import { PricingCards } from "@/components/premium/pricing-cards";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteStats } from "@/lib/site-stats";
+import { HonestReceipt } from "@/components/premium/honest-receipt";
 import { Detail } from "@/components/landing/detail";
 
 export const metadata = {
   title: "Premium",
-  description: `Compare IELTS practice plans for students, teachers and groups. Premium includes all Reading and Listening tests, instant mock entry and 10 AI writing checks per month. ${PREMIUM_PLANS.map(
+  description: `No predictions: nobody can tell you what will be on your IELTS exam. Premium gives you easy access to every premium test on the real computer-delivered exam screen, plus instant mock exam entry. ${PREMIUM_PLANS.map(
     (p) => `${formatUzs(p.priceUzs)} for ${p.label}`,
   ).join(", ")}. Ultima for teachers adds a PDF of every reading test with answers: ${ULTIMA_PLANS.map(
     (p) => `${p.price} for ${p.label}`,
   ).join(", ")}.`,
   alternates: { canonical: "/premium" },
 };
+
+/**
+ * What Premium is, what it costs and how to get it (redesigned 2026-11-24 after
+ * ieltsx.com/pricing: period switch, Free / Premium / Ultima cards, ways to pay,
+ * comparison, FAQ). Public: a visitor reads the prices before being asked for an
+ * account. Pressing a paid plan opens the payment chooser; a guest signs in
+ * first and returns with ?buy=<plan>&months=<n>, which reopens it.
+ *
+ * Prices are the owner's constants (lib/site.ts); counts are read at render time.
+ * Real prices only: no countdowns or "was" prices (owner). Speaking is NOT sold
+ * here (owner, 2026-11-10).
+ *
+ * Headline (owner, 2026-12-01): "We don't sell predictions". Other IELTS sites
+ * sell "predicted" questions; nobody can honestly know the paper, so the page
+ * says so and offers the two things we can promise instead: easy access to the
+ * library and the real exam screen. Never name a competitor here.
+ */
+const EYEBROW = "text-xs font-semibold uppercase tracking-[0.14em] text-primary";
 
 export default async function PremiumPage({
   searchParams,
@@ -43,7 +63,8 @@ export default async function PremiumPage({
   const { data } = await supabase.from("tests").select("skill").eq("tier", "premium").eq("track", "regular");
   const premiumTests = (data ?? []).length;
 
-  // Hide library totals when the cached count is unavailable.
+  // The library's real size (cached 1 h, null on failure: the receipt then
+  // drops the counts and the shelf strip hides).
   const stats = await getSiteStats();
   const libraryTests = stats ? stats.reading + stats.listening : 0;
 
@@ -56,6 +77,9 @@ export default async function PremiumPage({
   const inGroup = profile ? !!(await groupOf(profile.id)) : false;
   const online = providers.length > 0;
   const methods = providers.map((p) => p === "payme" ? "Payme" : "Click").join(" or ");
+  const monthPlan = PREMIUM_PLANS.find((p) => p.months === 1) ?? PREMIUM_PLANS[0];
+  const quarterPlan = PREMIUM_PLANS.find((p) => p.months === 3) ?? PREMIUM_PLANS[PREMIUM_PLANS.length - 1];
+  const friendsQuarter = FRIENDS_PLANS.find((p) => p.months === 3) ?? FRIENDS_PLANS[FRIENDS_PLANS.length - 1];
 
   const buyPlan: "premium" | "ultima" | "friends" | null =
     sp.buy === "premium" || sp.buy === "ultima" || sp.buy === "friends" ? sp.buy : null;
@@ -65,8 +89,19 @@ export default async function PremiumPage({
     : null;
 
   return (
-    <div className="study-prices mx-auto max-w-5xl space-y-10 pb-12">
-      {((active && profile?.premium_until) || (ultimaActive && ultimaEnds)) && <div className="flex flex-wrap gap-2">
+    <div className="study-prices mx-auto max-w-5xl space-y-12 py-4">
+      <header className="pt-4 text-center sm:pt-8">
+        <p className={EYEBROW}>Premium</p>
+        <h1 className="mx-auto mt-4 max-w-4xl text-balance text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
+          Every test. <em className="text-primary">Your pace.</em>
+        </h1>
+        <p className="mx-auto mt-5 max-w-xl text-balance text-lg text-muted">
+          Unlock the full Reading and Listening library, instant mock entry and 10 AI writing checks each month.
+        </p>
+        <a className="mt-4 inline-block font-semibold text-primary underline underline-offset-4" href="#prices">
+          {monthPlan.price} for one month · {quarterPlan.price} for three
+        </a>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
           {active && profile?.premium_until && (
             <p className="inline-flex items-center gap-2 rounded-full border border-premium/30 bg-premium/5 px-4 py-1.5 text-sm font-medium">
               <Crown className="h-4 w-4 text-premium" />
@@ -79,8 +114,11 @@ export default async function PremiumPage({
               You have Ultima until {new Date(ultimaEnds).toISOString().slice(0, 10)}
             </p>
           )}
-      </div>}
-      <div id="prices" className="scroll-mt-24 space-y-5">
+        </div>
+      </header>
+
+      <div id="prices" className="scroll-mt-24 space-y-6">
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">Choose your study period</h2>
         <PricingCards
           signedIn={!!profile}
           email={profile?.email ?? null}
@@ -94,45 +132,109 @@ export default async function PremiumPage({
           libraryTests={libraryTests}
         />
       </div>
-      <section aria-labelledby="ways-to-pay" className="scroll-mt-24 rounded-xl border border-border bg-surface p-5 sm:p-7">
-        <h2 id="ways-to-pay" className="text-2xl font-semibold">Payment and activation</h2>
-        <p className="mt-2 text-sm text-muted">Choose a plan and sign in to confirm your account. You’ll see the total before you pay.</p>
-        <div className="mt-5 space-y-3">
+
+      {/* Inside your membership of predictions: the two promises (owner, 2026-12-01). */}
+      <section aria-labelledby="instead" className="border-y border-border py-10 sm:py-12">
+        <h2 id="instead" className={`${EYEBROW} text-center`}>
+          What we offer instead
+        </h2>
+        <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-border">
+          <div className="min-w-0 lg:pr-10">
+            <Offer n={1} title="Easy access to everything">
+              More real IELTS-format practice than you can finish. Open any test, any time, as often as you
+              like, and new tests arrive every week.
+              {premiumTests > 0 && (
+                <>
+                  {" "}
+                  Premium unlocks all <strong className="font-semibold text-foreground">{premiumTests}</strong>{" "}
+                  premium tests.
+                </>
+              )}
+            </Offer>
+            <div className="mt-6">
+              <HonestReceipt stats={stats} premiumTests={premiumTests} />
+            </div>
+          </div>
+          <div className="min-w-0 lg:pl-10">
+            <Offer n={2} title="The real exam screen">
+              Every test runs on the same computer-delivered screen as the real exam: the timer, highlighting
+              and notes, the question navigator. Practise on it enough, and on test day nothing is new.
+            </Offer>
+            {/* The real player capture, whole (owner, 2026-12-01: the drawn demo looked
+                strange; the site's own screenshots are better). Both themes, lazy. */}
+            <figure className="mt-6">
+              <Detail
+                name="player"
+                alt="The exam player: timer in the top bar, the passage with a highlighted phrase and its Note and Highlight menu, the questions, and the question navigator."
+                x={0}
+                y={0}
+                zoom={1}
+                ratio={2160 / 1350}
+                frameWidth={460}
+              />
+              <figcaption className="mt-3 text-center text-sm text-muted">
+                The real screen: timer, highlight and notes, question navigator.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      {/* Ways to pay */}
+      <section aria-labelledby="ways-to-pay" className="rounded-3xl border border-border bg-surface-2/60 p-6 sm:p-8">
+        <p className="text-center text-xs font-semibold uppercase tracking-widest text-muted">Accepted payments</p>
+        <h2 id="ways-to-pay" className="mt-1 text-center text-2xl font-bold">
+          {online ? "Ways to pay" : "How to pay"}
+        </h2>
+        {/* Online payment shows only when Payme/Click are switched on (owner, 2026-11-27:
+            the contract is months away, so students see the Telegram way only). */}
+        <div className={`mt-6 grid gap-4 ${online ? "md:grid-cols-2" : "mx-auto max-w-xl"}`}>
           {online && (
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
             <div className="flex items-start gap-3">
-              <CreditCard className="mt-0.5 size-5 shrink-0 text-primary" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-premium/10 text-premium">
+                <CreditCard className="h-5 w-5" />
+              </span>
               <div>
-                <p className="font-semibold">Pay with {methods}</p>
-                <p className="text-sm text-muted">Your plan activates when payment is confirmed.</p>
-                <div className="mt-2 flex flex-wrap gap-3">
-                  {providers.map(provider => <PaymentLogo key={provider} provider={provider} height={18} />)}
-                </div>
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  Pay online
+                </p>
+                <p className="mt-0.5 text-sm text-muted">
+                  Pay through {methods}. Premium switches on the moment you pay.
+                </p>
               </div>
             </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {providers.map((provider) => <PaymentLogo key={provider} provider={provider} height={18} />)}
+            </div>
+          </div>
           )}
-          <div className="flex items-start gap-3">
-            <Send className="mt-0.5 size-5 shrink-0 text-primary" />
-            <div className="min-w-0">
-              <p className="font-semibold">Pay through Telegram</p>
-              <p className="text-sm leading-relaxed text-muted">Send the prepared message to{" "}
-                <a href={PREMIUM_TELEGRAM_URL} target="_blank" rel="noreferrer" className="break-all font-semibold text-primary underline">{PREMIUM_TELEGRAM_HANDLE}</a>.
-                Our admin will send payment details and activate your plan after confirming payment.
-              </p>
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#229ED9]/10 text-[#229ED9]">
+                <Send className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="font-semibold">Pay through Telegram</p>
+                <p className="mt-0.5 text-sm text-muted">
+                  Message our admin{" "}
+                  <a href={PREMIUM_TELEGRAM_URL} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
+                    {PREMIUM_TELEGRAM_HANDLE}
+                  </a>
+                  . We send the payment details and switch your plan on as soon as you pay.
+                </p>
+              </div>
             </div>
           </div>
         </div>
-        <details lang="uz" className="mt-5 border-t border-border pt-4 text-sm">
-          <summary className="cursor-pointer font-semibold text-primary">To‘lov va tarifni faollashtirish</summary>
-          <ol className="mt-3 list-decimal space-y-2 pl-5 leading-relaxed">
-            <li>Tarif va muddatni tanlang. Hisobingizga kirmagan bo‘lsangiz, avval tizimga kiring.</li>
-            {online && <li>Onlayn to‘lov tasdiqlangach, tarifingiz avtomatik faollashadi.</li>}
-            <li>Telegram orqali to‘lash uchun tayyor xabarni <b className="break-all">{PREMIUM_TELEGRAM_HANDLE}</b> manziliga yuboring. Administrator to‘lov ma’lumotlarini jo‘natadi va to‘lovni tasdiqlagach, tarifingizni faollashtiradi.</li>
-            <li>To‘lov bir martalik. Tarif avtomatik uzaytirilmaydi.</li>
-          </ol>
-        </details>
+        <p className="mt-5 text-center text-xs text-muted">
+          Every plan is one payment for a fixed period. Nothing renews or charges you again.
+        </p>
       </section>
+
+      {/* Compare plans */}
       <section aria-labelledby="compare">
-        <h2 id="compare" className="scroll-mt-24 text-center text-2xl font-bold">
+        <h2 id="compare" className="text-center text-2xl font-bold">
           Compare plans
         </h2>
         <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface shadow-soft">
@@ -143,7 +245,7 @@ export default async function PremiumPage({
               <tr className="border-b border-border bg-surface-2/60 text-left">
                 <th className="px-3 py-3 font-medium text-muted sm:px-4">Features</th>
                 <th className="px-1.5 py-3 text-center font-semibold sm:px-4">Free</th>
-                <th className="bg-primary/5 px-1.5 py-3 text-center font-semibold text-primary sm:px-4">Premium</th>
+                <th className="bg-premium/5 px-1.5 py-3 text-center font-semibold text-premium sm:px-4">Premium</th>
                 <th className="px-1.5 py-3 text-center font-semibold text-primary sm:px-4">Ultima</th>
               </tr>
             </thead>
@@ -151,40 +253,47 @@ export default async function PremiumPage({
               <Row label="Free reading and listening tests" free={<Yes />} premium={<Yes />} />
               <Row label="Band score, answer review, rating, streak" free={<Yes />} premium={<Yes />} />
               <Row label="Writing practice" free={<Yes />} premium={<Yes />} />
-              <Row label="Premium tests" free="—" premium={premiumTests > 0 ? `All ${premiumTests}` : "All"} />
+              <Row label="Premium tests" free="Free tests only" premium={premiumTests > 0 ? `All ${premiumTests}` : "All"} />
               <Row label="Mock exam place" free="On request" premium="Instant" />
               <Row label="AI writing checks each month" free="—" premium="10" ultima="20" />
               <Row label="PDF of every reading test with answers" free="—" premium="—" ultima={<Yes />} />
               <Row label="Gold Premium badge" free="—" premium={<Yes />} />
+              <Row
+                label={
+                  <Link href="/premium/friends" className="font-medium text-primary hover:underline">
+                    Share Premium with 3 friends, {perPerson(friendsQuarter)} each
+                  </Link>
+                }
+                free="—"
+                premium="—"
+                ultima="—"
+              />
             </tbody>
           </table>
         </div>
       </section>
-      <section className="grid items-center gap-6 border-y border-border py-8 md:grid-cols-2">
-        <div>
-          <h2 className="text-2xl font-semibold">See the practice screen</h2>
-          <p className="mt-3 leading-relaxed text-muted">Read the passage and answer questions side by side. Highlight key phrases, take notes and use the timer to practise under exam conditions.</p>
-          <Link href="/reading" className="mt-4 inline-flex min-h-11 items-center font-semibold text-primary hover:underline">Try a free Reading test →</Link>
-        </div>
-        <Detail name="player" alt="Reading practice with a highlighted passage, timer and question navigator" x={0} y={0} zoom={1} ratio={2160 / 1350} frameWidth={460} />
-      </section>
-      {process.env.APPROVED_STUDENT_QUOTE?.trim() && process.env.APPROVED_STUDENT_ATTRIBUTION?.trim() && (
-        <figure className="mx-auto max-w-2xl text-center">
-          <blockquote className="text-xl leading-relaxed">“{process.env.APPROVED_STUDENT_QUOTE.trim()}”</blockquote>
-          <figcaption className="mt-3 text-sm text-muted">{process.env.APPROVED_STUDENT_ATTRIBUTION.trim()}</figcaption>
-        </figure>
-      )}
+
+      {/* FAQ */}
       <section aria-labelledby="faq" className="mx-auto max-w-3xl">
         <h2 id="faq" className="text-center text-2xl font-bold">
           Frequently asked questions
         </h2>
         <div className="mt-6 space-y-2">
-
+          <Faq q="Do you have predictions for my exam?">
+            No, and we would be lying if we said we did. IELTS papers are not published before the exam, so
+            &ldquo;predicted&rdquo; questions are guesses. What actually helps is a lot of real-format practice on
+            the exam screen, and that is what Premium gives you.
+          </Faq>
           <Faq q="Is this a subscription?">
-            You pay once for the period you select. When it ends, you return to Free. There is no automatic renewal.
+            No. You pay once for 1 or 3 months. When the period ends, Premium simply stops; nothing renews and
+            nobody charges your card again.
           </Faq>
           <Faq q="How do I pay?">
-            Choose a period, select your plan and sign in. <a href="#ways-to-pay" className="text-primary underline">See payment instructions</a>.
+            Press &ldquo;Get Premium&rdquo;, choose the period and how to pay. For Friends, open &ldquo;See how it
+            works&rdquo; and pay from the guide.{" "}
+            {online
+              ? `With ${methods}, the plan switches on the moment the payment goes through.`
+              : "Message our admin on Telegram: we send the payment details and switch your plan on as soon as you pay."}
           </Faq>
           <Faq q="I already have Premium. What happens if I buy more?">
             The new period is added on top of the time you have left, so you never lose days.
@@ -192,9 +301,6 @@ export default async function PremiumPage({
           <Faq q="Can I try before buying?">
             Yes. Free reading and listening tests are open to every account, with a band score and a full
             answer review. Premium is what opens the rest of the library.
-          </Faq>
-          <Faq q="Can you predict my exam questions?">
-            No. IELTS papers are confidential. The library helps you practise question types and timing.
           </Faq>
           <Faq q="Is this the real IELTS exam?">
             No. It is a practice platform with the same computer-delivered exam screen, so test day feels
@@ -220,8 +326,33 @@ export default async function PremiumPage({
         </div>
       </section>
 
-      <div className="text-center">
-        <a href="#prices" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground">Back to plans <ArrowUp className="size-4" /></a>
+      {/* Closing line: back to the prices, never a direct Telegram link (Premium prompts stay on /premium). */}
+      <section aria-label="Get Premium" className="border-t border-border pt-10 text-center">
+        <p className="text-balance text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
+          The library, <span className="text-primary">and the exam screen.</span>
+        </p>
+        <p className="mt-2 text-muted">That&rsquo;s the whole offer, and it&rsquo;s enough.</p>
+        <a
+          href="#prices"
+          className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-premium-gradient px-6 py-3 font-semibold text-white shadow-sm hover:opacity-95"
+        >
+          {active ? "Back to the plans" : "Get Premium"} <ArrowUp className="h-4 w-4" />
+        </a>
+      </section>
+    </div>
+  );
+}
+
+/** One of the two promises: a large terracotta numeral beside its title, like the landing page's steps. */
+function Offer({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-4">
+      <span aria-hidden className="font-display text-5xl font-semibold leading-none tabular-nums text-primary">
+        {n}
+      </span>
+      <div>
+        <h3 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h3>
+        <p className="mt-2 text-muted">{children}</p>
       </div>
     </div>
   );

@@ -3,14 +3,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, BookOpen, FileDown, PenLine, CalendarCheck, Users } from "lucide-react";
+import { ArrowRight, Check, Crown, FileDown, Sparkles, Users } from "lucide-react";
 import { CheckoutDialog, noteCheckout } from "@/components/premium/checkout-dialog";
 import type { PayProvider } from "@/components/premium/payment-logos";
 import { FRIENDS_PLANS, FRIENDS_SEATS, PREMIUM_PLANS, ULTIMA_PLANS, formatUzs, perPerson } from "@/lib/site";
 
 type Buy = { plan: "premium" | "ultima" | "friends"; months: number };
 
-// Keep the chosen plan and duration through sign-in.
+/**
+ * The /premium price row (owner, 2026-11-24, after ieltsx.com/pricing):
+ * a period switch, then Free / Premium / Ultima side by side. Pressing a paid
+ * plan opens the payment chooser; a guest signs in first and comes back with
+ * ?buy=… so the chooser opens by itself. Real prices only: no "was" prices.
+ */
 export function PricingCards({
   signedIn,
   email,
@@ -33,7 +38,7 @@ export function PricingCards({
   initialBuy: Buy | null;
   /** Already in a Friends group (organiser or member): the card links to it. */
   inGroup?: boolean;
-  /** Reading + listening tests in the library (live count); 0 hides the count. */
+  /** Reading + listening tests in the library (live count); 0 hides the shelf strip. */
   libraryTests?: number;
 }) {
   const router = useRouter();
@@ -66,126 +71,122 @@ export function PricingCards({
     setBuying({ plan, months });
   }
 
-  const perMonth = (price: number) => formatUzs(Math.round(price / months));
-  const benefits = [
-    { icon: BookOpen, title: "Full Reading and Listening library",
-      detail: premiumTests > 0 ? premiumTests + " Premium tests, plus all free tests." : "Open any test and repeat it whenever you like." },
-    { icon: PenLine, title: "10 AI writing checks each month",
-      detail: "Get feedback on your essays before you rewrite them." },
-    { icon: CalendarCheck, title: "Instant mock exam entry",
-      detail: "Reserve your place without waiting for approval." },
-  ];
+  const tests = premiumTests > 0 ? `${Math.floor(premiumTests / 10) * 10}+ premium tests` : "Every premium test";
 
   return (
     <>
-      <section aria-label="Prices" className="grid overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-[1.05fr_1fr]">
-        <div className="bg-[#142b46] p-5 text-white sm:p-8 lg:p-10">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#ffb58f]">MockOnline Premium</p>
-          <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">Practise IELTS with the full test library.</h1>
-          <ul className="mt-6 space-y-4 sm:mt-8 sm:space-y-6">
-            {benefits.map(({icon: Icon, title, detail}) => (
-              <li key={title} className="flex gap-3">
-                <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-[#ffb58f]" />
-                <div>
-                  <p className="font-semibold leading-snug">{title}</p>
-                  <p className="mt-1 hidden text-sm leading-relaxed text-[#d0deea] sm:block">{detail}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+      <p className="mb-2 text-center text-sm font-semibold">Compare Premium prices</p>
+      <div className="flex justify-center">
+        <div className="grid w-full max-w-md grid-cols-2 rounded-xl border border-border bg-surface-2 p-1" role="tablist" aria-label="Period">
+          {PREMIUM_PLANS.map((p) => {
+            const save = monthly.priceUzs * p.months - p.priceUzs;
+            const on = p.months === months;
+            return (
+              <button
+                key={p.months}
+                role="tab"
+                aria-selected={on}
+                onClick={() => setMonths(p.months)}
+                className={`rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${
+                  on ? "bg-surface text-foreground shadow-soft" : "text-muted hover:text-foreground"
+                }`}
+              >
+                <span className="block">{p.label}</span>
+                <span className="block">{p.price}</span>
+                <span className="block text-xs">
+                  {save > 0 ? `Save ${formatUzs(save)}` : "One-time payment"}
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <div className="min-w-0 self-center p-5 sm:p-8 lg:p-10">
-          <h2 className="text-xl font-semibold">Choose your study period</h2>
-          <div role="tablist" aria-label="Premium period" className="mt-4 grid grid-cols-2 gap-2">
-            {PREMIUM_PLANS.map((plan, index) => {
-              const on = plan.months === months;
-              const saving = monthly.priceUzs * plan.months - plan.priceUzs;
-              return (
-                <button type="button" role="tab" key={plan.months} aria-selected={on}
-                  id={"period-" + plan.months} aria-controls="premium-total" tabIndex={on ? 0 : -1}
-                  onClick={() => setMonths(plan.months)}
-                  onKeyDown={event => {
-                    const count = months0.length;
-                    const next = ({ ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count,
-                      Home: 0, End: count - 1 } as Record<string, number>)[event.key];
-                    if (typeof next !== "number") return;
-                    event.preventDefault();
-                    setMonths(months0[next]);
-                    document.getElementById("period-" + months0[next])?.focus();
-                  }}
-                  className="rounded-xl border border-border px-2 py-3 text-left hover:border-primary aria-selected:border-primary aria-selected:bg-primary/5 aria-selected:ring-1 aria-selected:ring-primary sm:px-4">
-                  <span className="flex flex-wrap items-center justify-between gap-1 font-bold">
-                    {plan.label}{on && <Check aria-hidden className="size-4 text-primary" />}
-                  </span>
-                  <span className="mt-1 block text-xs text-muted sm:text-sm">
-                    {saving > 0 ? "Save " + formatUzs(saving) : "Short-term access"}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div id="premium-total" role="tabpanel" aria-labelledby={"period-" + months} aria-live="polite" className="my-5 tabular-nums">
-            <p className="text-sm text-muted">Total for {premium.label}</p>
-            <p className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{premium.price}</p>
-            <p className="mt-2 text-sm text-muted">
-              {saved > 0 ? perMonth(premium.priceUzs) + " per month. Save " + formatUzs(saved) + " compared with paying monthly." : "One month of full access from activation."}
-            </p>
-          </div>
+      </div>
+
+      {libraryTests > 0 && <Shelf months={months} priceUzs={premium.priceUzs} library={libraryTests} />}
+
+      <section aria-label="Prices" className="grid items-stretch gap-4 lg:grid-cols-3">
+        {/* Free */}
+        <Card>
+          <CardHead title="Free" />
+          <Price main="0 so'm" sub="forever · no card needed" />
+          {isAdmin ? null : signedIn && !premiumActive ? (
+            <span className="mt-5 inline-flex w-full items-center justify-center rounded-xl border border-border px-5 py-3 font-semibold text-muted">
+              Your plan
+            </span>
+          ) : (
+            <Link
+              href="/reading"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border px-5 py-3 font-semibold hover:bg-surface-2"
+            >
+              Start practising <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
+          <Features
+            items={[
+              "Free reading and listening tests",
+              "Band score and full answer review",
+              "Writing practice (Task 1, Task 2, full test)",
+              "Mock exams on request",
+            ]}
+          />
+        </Card>
+
+        {/* Premium */}
+        <Card highlight>
+          <CardHead title="Premium" tag="For students" icon={<Crown className="h-4 w-4" />} />
+          <Price
+            main={formatUzs(premium.priceUzs)}
+            per={`/ ${premium.label}`}
+            sub={`≈ ${premium.usd}${months > 1 ? ` · ${formatUzs(Math.round(premium.priceUzs / months))} a month` : ""}`}
+            save={saved > 0 ? `Save ${formatUzs(saved)}` : undefined}
+          />
           {!isAdmin && (
-            <button type="button" data-buy="premium" onClick={() => buy("premium")}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 font-semibold hover:brightness-95">
-              {premiumActive ? "Extend Premium" : "Get Premium"} <ArrowRight aria-hidden className="size-4" />
+            <button
+              onClick={() => buy("premium")}
+              data-buy="premium"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-premium-gradient px-5 py-3 font-semibold text-white shadow-sm hover:opacity-95"
+            >
+              {premiumActive ? "Add more Premium" : "Get Premium"} <ArrowRight className="h-4 w-4" />
             </button>
           )}
-          <p className="mt-3 text-center text-sm text-muted">One payment. No automatic renewal.</p>
-          <a href="#ways-to-pay" className="mt-2 block text-center text-sm font-medium text-primary underline underline-offset-4">
-            How to pay · <span lang="uz">To‘lov tartibi</span>
-          </a>
-        </div>
+          <Features
+            lead="Everything in Free, plus:"
+            items={[tests, "Mock exam place instantly", "10 AI writing checks a month", "Gold Premium badge on your profile"]}
+            accent
+          />
+        </Card>
+
+        {/* Ultima */}
+        <Card>
+          <CardHead title="Ultima" tag="For teachers" icon={<FileDown className="h-4 w-4" />} />
+          <Price
+            main={formatUzs(ultima.priceUzs)}
+            per={`/ ${ultima.label}`}
+            sub={`≈ ${ultima.usd} · includes Premium for the same period`}
+            save={ultimaSaved > 0 ? `Save ${formatUzs(ultimaSaved)}` : undefined}
+          />
+          {!isAdmin && (
+            <button
+              onClick={() => buy("ultima")}
+              data-buy="ultima"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-primary/50 px-5 py-3 font-semibold text-primary hover:bg-primary/10"
+            >
+              {ultimaActive ? "Add more Ultima" : "Get Ultima"} <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
+          <Features
+            lead="Everything in Premium, plus:"
+            items={["PDF of every reading test with answers", "Sent to your Telegram, ready to print", "20 AI writing checks a month"]}
+          />
+        </Card>
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p>{libraryTests > 0 ? libraryTests + " Reading and Listening tests in the library." : "Explore the library before you buy."}</p>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 font-semibold text-primary">
-          <Link href="/reading" className="hover:underline">Try a free test</Link>
-          <a href="#compare" className="hover:underline">Compare plans ↓</a>
-          <a href="#friends" className="hover:underline">Study with friends ↓</a>
-        </div>
-      </div>
-
-      <div className="grid gap-4 border-t border-border pt-6 md:grid-cols-2">
-        <section className="flex flex-col rounded-xl border border-border bg-surface p-5 sm:p-6">
-          <h2 className="text-xl font-bold">Free</h2>
-          <p className="mt-2 text-2xl font-bold">0 so&apos;m</p>
-          <p className="my-3 flex-1 text-sm leading-relaxed text-muted">Try selected Reading and Listening tests, review answers with a free account and practise Writing. Request a mock exam place when you’re ready.</p>
-          <Link href="/reading" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border font-semibold hover:bg-surface-2">
-            {signedIn && !premiumActive ? "Continue practising" : "Explore free tests"} <ArrowRight className="size-4" />
-          </Link>
-        </section>
-        <section className="flex flex-col rounded-xl border border-border bg-surface p-5 sm:p-6">
-          <h2 className="flex items-center gap-2 text-xl font-bold"><FileDown className="size-5" /> Ultima for teachers</h2>
-          <p className="mt-2 text-2xl font-bold tabular-nums">{ultima.price} <span className="text-sm font-normal text-muted">for {ultima.label}</span></p>
-          <p className="my-3 flex-1 text-sm leading-relaxed text-muted">Everything in Premium, with printable Reading PDFs and answer keys delivered via Telegram, plus 20 AI writing checks per month in total.</p>
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-            <label htmlFor="ultima-period">Study period</label>
-            <select id="ultima-period" className="min-h-10 rounded-lg border border-border bg-surface px-2" value={months} onChange={e => setMonths(Number(e.target.value))}>
-              {PREMIUM_PLANS.map(p => <option key={p.months} value={p.months}>{p.label}</option>)}
-            </select>
-            {ultimaSaved > 0 && <span className="text-muted">Save {formatUzs(ultimaSaved)}</span>}
-          </div>
-          {!isAdmin && <button type="button" onClick={() => buy("ultima")} data-buy="ultima"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-primary font-semibold text-primary hover:bg-primary/5">
-            {ultimaActive ? "Extend Ultima" : "Get Ultima"} <ArrowRight className="size-4" />
-          </button>}
-        </section>
-      </div>
-
-      {/* Friends (0077): a separate group purchase with its own guide. */}
+      {/* Friends (0077): one wide card under the three, so the main row stays readable at 1280px. */}
       <section
         id="friends"
         aria-label="Friends plan"
         data-plan="friends"
-        className="grid scroll-mt-24 gap-6 rounded-2xl border border-border bg-surface-2 p-5 sm:p-6 lg:grid-cols-[1.1fr_1fr_auto] lg:items-center"
+        className="grid scroll-mt-24 gap-6 rounded-2xl border border-border bg-surface p-6 shadow-soft md:grid-cols-[1.1fr_1fr_auto] md:items-center"
       >
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -202,15 +203,15 @@ export function PricingCards({
             </span>
           </div>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
-            <span className="text-3xl font-bold tabular-nums tracking-tight">{perPerson(friends)}</span>
-            <span className="text-sm text-muted">each if split equally</span>
+            <span className="text-4xl font-extrabold tabular-nums tracking-tight">{perPerson(friends)}</span>
+            <span className="text-sm text-muted">per person</span>
           </p>
           <p className="mt-1 text-sm text-muted">
             {formatUzs(friends.priceUzs)} for {FRIENDS_SEATS} people, {friends.label}
           </p>
           {friendsAlone > 0 && (
             <p className="mt-0.5 text-sm font-semibold text-success">
-              Save {formatUzs(friendsAlone)} vs {FRIENDS_SEATS} individual Premium plans
+              Save {formatUzs(friendsAlone)} vs {FRIENDS_SEATS} separate Premiums
             </p>
           )}
         </div>
@@ -241,7 +242,7 @@ export function PricingCards({
               <Link
                 href="/premium/friends"
                 data-friends-guide
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border px-5 py-3 font-semibold hover:bg-surface-2"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-premium-gradient px-5 py-3 font-semibold text-white shadow-sm hover:opacity-95"
               >
                 See how it works <ArrowRight className="h-4 w-4" />
               </Link>
@@ -270,5 +271,102 @@ export function PricingCards({
         />
       )}
     </>
+  );
+}
+
+function Card({ highlight = false, children }: { highlight?: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      // On phones the cards stack: Premium goes first so it is on the first screen.
+      className={`flex flex-col rounded-2xl border bg-surface p-6 shadow-soft ${
+        highlight ? "order-first border-premium/60 shadow-elevated ring-1 ring-premium/30 lg:order-none" : "border-border"
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function CardHead({ title, tag, icon }: { title: string; tag?: string; icon?: React.ReactNode }) {
+  return (
+    <div className="flex min-h-7 items-center justify-between gap-2">
+      <h2 className="flex items-center gap-2 text-2xl font-bold">
+        {icon && <span className="text-premium">{icon}</span>}
+        {title}
+      </h2>
+      {tag && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-premium-gradient px-2.5 py-0.5 text-xs font-semibold text-white">
+          <Sparkles className="h-3 w-3" /> {tag}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Price({ main, per, sub, save }: { main: string; per?: string; sub?: string; save?: string }) {
+  return (
+    <div className="mt-4 min-h-[5.5rem]">
+      <p className="flex flex-wrap items-baseline gap-x-1.5">
+        <span className="text-4xl font-extrabold tabular-nums tracking-tight">{main}</span>
+        {per && <span className="text-sm text-muted">{per}</span>}
+      </p>
+      {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
+      {save && <p className="mt-0.5 text-sm font-semibold text-success">{save}</p>}
+    </div>
+  );
+}
+
+function Features({ lead, items, accent = false }: { lead?: string; items: string[]; accent?: boolean }) {
+  return (
+    <div className="mt-6 border-t border-border pt-5">
+      {lead && <p className="mb-3 text-sm font-semibold">{lead}</p>}
+      <ul className="space-y-2.5 text-sm">
+        {items.map((i) => (
+          <li key={i} className="flex items-start gap-2.5">
+            <Check className={`mt-0.5 h-4 w-4 shrink-0 ${accent ? "text-premium" : "text-success"}`} aria-hidden />
+            <span>{i}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * "The unfinished shelf" (Grok's idea, 2026-12-01): what the chosen period is
+ * in tests, at one a day, so the library's size is felt against the price.
+ * Plain arithmetic on the live count and the real price — no "was" price, no
+ * urgency. A month is counted as 30 days, and the copy says so.
+ */
+function Shelf({ months, priceUzs, library }: { months: number; priceUzs: number; library: number }) {
+  const days = months * 30;
+  const opened = Math.min(days, library);
+  const left = library - opened;
+  const perDay = Math.round(priceUzs / days / 10) * 10;
+  const share = Math.max(2, Math.round((opened / library) * 100));
+  return (
+    <div className="mx-auto max-w-2xl text-center" aria-live="polite">
+      <p className="text-balance text-sm sm:text-base">
+        At one test a day, {days} days opens{" "}
+        <strong className="font-semibold tabular-nums">{opened}</strong> of{" "}
+        <span className="tabular-nums">{library}</span> Reading and Listening tests.{" "}
+        {left > 0 ? (
+          <>
+            <strong className="font-semibold tabular-nums text-primary">{left}</strong> stay on the shelf.
+          </>
+        ) : (
+          "You could open every one."
+        )}
+      </p>
+      <div className="mx-auto mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-surface-2" aria-hidden>
+        <div
+          className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-500"
+          style={{ width: `${share}%` }}
+        />
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        About {formatUzs(perDay)} a day, counting a month as 30 days.
+      </p>
+    </div>
   );
 }
