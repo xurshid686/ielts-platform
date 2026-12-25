@@ -465,15 +465,15 @@ h1, h2, h3, h4, h5, h6 {
 
 /* MockOnline study edition. Keep the exam player and admin independent. */
 :is(.study-home,.study-auth,.study-prices,[data-study]) {
-  --book: Georgia, "Times New Roman", serif;
+  --book: var(--font-display), sans-serif;
   --rule: color-mix(in srgb,var(--foreground) 17%,transparent);
 }
 :is(.study-home,.study-auth,.study-prices,[data-study]) h1,
 .study-home section > h2:not(.uppercase), .study-prices section > h2:not(.uppercase) {
-  font-family:var(--book); font-weight:normal; letter-spacing:-.045em;
+  font-family:var(--book); font-weight:650; letter-spacing:-.045em;
   line-height:1.07; text-wrap:balance; overflow-wrap:anywhere;
 }
-.study-home h1 {font-size:clamp(2.55rem,6vw,5rem);margin-block:1.35rem 2rem}
+.study-home h1 {font-size:clamp(2.1rem,4.4vw,3.8rem);margin-block:1.35rem 2rem}
 .study-label {display:inline-flex;align-items:center;gap:.8rem;text-transform:uppercase;
   font-weight:700;font-size:.72rem;letter-spacing:.18em;color:var(--primary)}
 .study-label::before {content:"";width:2.7rem;border-top:2px solid}
@@ -516,9 +516,28 @@ h1, h2, h3, h4, h5, h6 {
   border-left:3px solid var(--primary);padding-left:.65rem;margin-bottom:.4rem
 }
 @media(max-width:640px){
-  .study-paper::before {transform:rotate(1deg)}
-  .study-home h1 {margin-block:1rem 1.6rem}
+
+  .study-home h1 {margin-block:1rem 1.6rem;font-size:clamp(1.85rem,8.6vw,3rem)}
   .study-home section:first-child p.text-lg {font-size:1rem}
-  .study-home section:first-child .animate-rise {animation-delay:0ms}
+
   .study-prices [aria-label="Prices"] > div {padding:1.1rem}
+}
+
+.study-front header nav a:hover {color:var(--primary)}
+.study-front .study-home h1 em {font:inherit;color:var(--primary)}
+.study-front :focus-visible {outline:3px solid var(--primary);outline-offset:3px}
+
+/* Limit the study palette to student and public pages. */
+:root:not(.dark) body:has(:is(.study-front,.study-auth,.study-prices,[data-study])) {
+  --background:#fafbf9;
+  --surface:#fff;
+  --surface-2:#edf2f6;
+  --foreground:#142b46;
+  --muted:#52647a;
+  --border:#d6dfe7;
+  --primary:#b54212;
+  --primary-foreground:#fff;
+  --ring:var(--primary);
+  --page-wash:none;
+  --gradient-brand:linear-gradient(var(--primary),var(--primary));
 }
