@@ -73,6 +73,7 @@ export function TestBrowser({
   canAccessPremium,
   isAdmin = false,
   isGuest = false,
+  practice = false,
   pdfIds = [],
   passTestIds = [],
   passesLeft = null,
@@ -83,6 +84,7 @@ export function TestBrowser({
   isAdmin?: boolean;
   /** No account: "Not attempted" means nothing to them, so the card says "Start test". */
   isGuest?: boolean;
+  practice?: boolean;
   /** Tests that have a PDF AND the viewer may fetch it (Ultima). Empty for everyone else. */
   pdfIds?: string[];
   /** Premium tests this account opened with a weekly free pass (open forever). */
@@ -309,19 +311,20 @@ export function TestBrowser({
     <section className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">All {skill} tests</h2>
+          <h2 className="text-lg font-semibold">{practice ? "Test library" : `All ${skill} tests`}</h2>
           {/* Say the free count out loud. A grid of locked cards with no number
               next to it is what makes the library look entirely paid. */}
           <p className="mt-0.5 text-sm text-muted">
             <span className="font-medium text-foreground">
-              {openCount} you can start now
+              {practice ? filtered.length + " of " + items.length + " tests" : openCount + " you can start now"}
             </span>
-            {lockedCount > 0 && <> · {lockedCount} with Premium</>}
+            {!practice && lockedCount > 0 && <> · {lockedCount} with Premium</>}
           </p>
         </div>
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
+            aria-label="Search tests by title"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by title…"
@@ -370,6 +373,7 @@ export function TestBrowser({
           ).map((a) => (
             <button
               key={a.key}
+              aria-pressed={access === a.key}
               onClick={() => setAccess(a.key)}
               className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
                 access === a.key
@@ -396,6 +400,7 @@ export function TestBrowser({
           {tabDefs.map((t) => (
             <button
               key={t.key}
+              aria-pressed={filter === t.key}
               onClick={() => setFilter(t.key)}
               className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
                 filter === t.key
@@ -418,6 +423,7 @@ export function TestBrowser({
         <div className="flex flex-wrap items-center gap-2">
           {availableTypes.length > 0 && (
             <select
+              aria-label="Question type"
               value={qType}
               onChange={(e) => setQType(e.target.value)}
               className="h-9 rounded-lg border border-border bg-surface px-3 text-sm shadow-soft outline-none focus:border-primary/40"
@@ -494,7 +500,7 @@ export function TestBrowser({
                     }
                   />
                 )}
-              <Link href={testPath(skill, t)} className="group">
+              <Link href={testPath(skill, t)} className="group" data-paper={locked ? "locked" : "open"}>
                 {/* A locked card keeps its real title at full contrast and is never
                     blurred (owner, 2026-11-10): the title is what sells a premium
                     passage. It gets a Premium-tinted frame and its price instead. */}
@@ -505,7 +511,7 @@ export function TestBrowser({
                       : "border-border hover:border-primary/40"
                   }`}
                 >
-                  <div className="flex items-start justify-between">
+                  <div data-paper-meta className="flex items-start justify-between">
                     <span
                       className={`relative flex h-9 w-9 items-center justify-center rounded-xl ${
                         t.kind === "full"
@@ -524,6 +530,11 @@ export function TestBrowser({
                         </span>
                       )}
                     </span>
+                    {practice && (
+                      <svg aria-hidden="true" width="36" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d={skill === "reading" ? "M2 4h29M2 9h22M2 14h29M2 19h16" : "M2 10v4M6 7v10M10 3v18M14 8v8M18 5v14M22 1v22M26 6v12M30 9v6M34 11v2"} />
+                      </svg>
+                    )}
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {isNew && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 px-2 py-0.5 text-xs font-bold text-white shadow-sm">
@@ -541,7 +552,7 @@ export function TestBrowser({
                           title={`${t.questionCount} question${t.questionCount > 1 ? "s" : ""}`}
                           className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted tabular-nums"
                         >
-                          <ListChecks className="h-3 w-3" /> {t.questionCount}
+                          <ListChecks className="h-3 w-3" /> {t.questionCount}{practice && " questions"}
                         </span>
                       )}
                       {/* Admins see the global completion count; students see
@@ -582,7 +593,7 @@ export function TestBrowser({
                     </p>
                   )}
 
-                  <div className="mt-2 flex items-center justify-between text-sm text-muted sm:mt-3">
+                  <div data-paper-action className="mt-2 flex items-center justify-between text-sm text-muted sm:mt-3">
                     <span
                       className={`tabular-nums ${
                         locked
@@ -600,11 +611,12 @@ export function TestBrowser({
                           ? t.best != null
                             ? `Best band ${t.best}`
                             : "Attempted"
-                          : isGuest
+                          : isGuest || practice
                             ? "Start test"
                             : "Not attempted"}
                     </span>
                     <span className="flex items-center gap-2">
+                      {practice && !locked && t.attempts > 0 && <span>Retake</span>}
                       {!locked && hasPdf.has(t.id) && (
                         // The card is one big link, so this must not navigate it: stop the click,
                         // open the PDF hand-off in a new tab (it redirects into the teacher bot).
