@@ -15,7 +15,6 @@ export type ReviewRow = {
 };
 
 export function ReviewView({
-  passagePilot = false,
   title,
   skill,
   band,
@@ -35,7 +34,6 @@ export function ReviewView({
   focus = null,
   lockedTest = null,
 }: {
-  passagePilot?: boolean;
   title: string;
   skill: string;
   band: number | null;
@@ -101,12 +99,12 @@ export function ReviewView({
         : ""}>
         <Card className="min-w-0 sm:p-7">
           <dl className="flex flex-wrap items-end gap-x-8 gap-y-4 tabular-nums">
-            {!passagePilot && <div>
+            <div>
               <dt className="text-sm font-medium text-muted">Estimated band</dt>
               <dd className="mt-1 text-6xl font-bold tracking-tight">{band?.toFixed(1) ?? "—"}</dd>
-            </div>}
+            </div>
             <div>
-              <dt className="text-sm text-muted">{passagePilot ? "Passage score" : "Score"}</dt>
+              <dt className="text-sm text-muted">Score</dt>
               <dd className="text-2xl font-semibold">{raw != null && total ? raw + "/" + total : "—"}</dd>
             </div>
             <div>

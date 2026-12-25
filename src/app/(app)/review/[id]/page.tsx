@@ -1,4 +1,3 @@
-import { readingPilot } from "@/lib/ielts/reading-pilot";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -178,7 +177,6 @@ export default async function ReviewPage({
 
   return (
     <ReviewView
-      passagePilot={readingPilot(result.test_id) && result.total !== 40}
       title={title}
       skill={result.skill}
       band={result.band != null ? Number(result.band) : null}

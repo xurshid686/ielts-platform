@@ -1,4 +1,3 @@
-import { readingPilot } from "@/lib/ielts/reading-pilot";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Crown, ArrowLeft } from "lucide-react";
@@ -163,7 +162,7 @@ export async function TestDetail({
       : null;
 
   return (
-    <TestRunner pilot={readingPilot(t.id)} testId={t.id} title={t.title} skill={skill} graded={graded} pdfHref={pdfHref} />
+    <TestRunner testId={t.id} title={t.title} skill={skill} graded={graded} pdfHref={pdfHref} />
   );
 }
 
@@ -264,7 +263,6 @@ async function GuestTestGate({ skill, test }: { skill: "reading" | "listening"; 
           {isFree ? (
             <>
               <GuestTestLauncher
-                pilot={readingPilot(test.id)}
                 testId={test.id}
                 title={test.title}
                 skill={skill}
