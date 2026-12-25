@@ -1,16 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, Copy, Send } from "lucide-react";
 
 /** The organiser's invite link with Copy and Share-on-Telegram. */
 export function InviteLink({ url, ownerName }: { url: string; ownerName: string }) {
   const [copied, setCopied] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const [manual, setManual] = useState(false);
   const text = `${ownerName} invites you to MockOnline Premium. Join my Friends group:`;
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
         <input
+          ref={input}
           readOnly
           value={url}
           aria-label="Invite link"
@@ -20,7 +23,15 @@ export function InviteLink({ url, ownerName }: { url: string; ownerName: string 
         <button
           type="button"
           onClick={async () => {
-            await navigator.clipboard.writeText(url).catch(() => {});
+            try {
+              await navigator.clipboard.writeText(url);
+              setManual(false);
+            } catch {
+              setCopied(false);
+              input.current?.select();
+              setManual(true);
+              return;
+            }
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
           }}
@@ -30,6 +41,7 @@ export function InviteLink({ url, ownerName }: { url: string; ownerName: string 
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
+      {manual && <p role="status" className="text-sm">Copy the selected link with your device’s Copy command.</p>}
       <a
         href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`}
         target="_blank"

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { CheckoutDialog } from "@/components/premium/checkout-dialog";
 import type { PayProvider } from "@/components/premium/payment-logos";
-import { FRIENDS_PLANS, FRIENDS_SEATS, PREMIUM_PLANS, formatUzs, perPerson } from "@/lib/site";
+import { FRIENDS_PLANS, FRIENDS_SEATS, PREMIUM_PLANS, formatUzs } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,7 +22,6 @@ export function FriendsBuy({
   inGroup,
   providers,
   initialMonths,
-  compact = false,
 }: {
   signedIn: boolean;
   email: string | null;
@@ -31,7 +30,6 @@ export function FriendsBuy({
   providers: PayProvider[];
   /** From ?buy=friends&months=…: open the payment window straight away. */
   initialMonths: number | null;
-  compact?: boolean;
 }) {
   const router = useRouter();
   const valid = FRIENDS_PLANS.map((p) => p.months);
@@ -40,7 +38,10 @@ export function FriendsBuy({
   );
   const [open, setOpen] = useState<boolean>(signedIn && !isAdmin && !inGroup && initialMonths != null);
   const plan = FRIENDS_PLANS.find((p) => p.months === months) ?? FRIENDS_PLANS[0];
-  const alone = (PREMIUM_PLANS.find((p) => p.months === months)?.priceUzs ?? 0) * FRIENDS_SEATS - plan.priceUzs;
+  const [people, setPeople] = useState(FRIENDS_SEATS);
+  const individual = PREMIUM_PLANS.find(p => p.months === months);
+  const difference = individual ? individual.priceUzs * people - plan.priceUzs : 0;
+  const share = plan.priceUzs / people;
 
   const buy = () => {
     if (!signedIn) {
@@ -51,42 +52,41 @@ export function FriendsBuy({
   };
 
   return (
-    <div className={cn("space-y-4", compact && "text-center")}>
-      {!compact && (
-        <>
-          <div className="inline-flex rounded-xl border border-border bg-surface-2 p-1" role="tablist" aria-label="Period">
-            {FRIENDS_PLANS.map((p) => (
-              <button
-                key={p.months}
-                role="tab"
-                aria-selected={p.months === months}
-                onClick={() => setMonths(p.months)}
-                className={cn(
-                  "rounded-lg px-4 py-2 text-sm font-semibold transition-colors",
-                  p.months === months ? "bg-surface text-foreground shadow-soft" : "text-muted hover:text-foreground",
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <div>
-            <p className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className="text-4xl font-extrabold tabular-nums tracking-tight">{perPerson(plan)}</span>
-              <span className="text-sm text-muted">per person, {plan.label}</span>
-            </p>
-            <p className="mt-1 text-sm text-muted">
-              {formatUzs(plan.priceUzs)} for {FRIENDS_SEATS} people
-            </p>
-            {alone > 0 && (
-              <p className="mt-0.5 text-sm font-semibold text-success">
-                Save {formatUzs(alone)} vs {FRIENDS_SEATS} separate Premiums
-              </p>
-            )}
-          </div>
-        </>
-      )}
-
+    <div id="friends-price" className="min-w-0 scroll-mt-24 rounded-2xl border border-border bg-surface p-5 sm:p-7">
+      <h2 className="text-xl font-bold">Split the cost</h2>
+      <p className="mt-1 text-sm text-muted">One person pays for the group. Choose how you’d split it.</p>
+      <fieldset className="mt-5">
+        <legend className="mb-2 text-sm font-semibold">Study period</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {FRIENDS_PLANS.map(p => (
+            <button key={p.months} type="button" aria-pressed={months === p.months} onClick={() => setMonths(p.months)}
+              className="min-h-11 rounded-lg border border-border text-sm font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-primary aria-pressed:ring-1 aria-pressed:ring-primary">
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="mt-4">
+        <legend className="mb-2 text-sm font-semibold">People sharing, including you</legend>
+        <div className="flex gap-2">
+          {Array.from({length: FRIENDS_SEATS - 1}, (_,i) => i + 2).map(n => (
+            <button type="button" key={n} aria-pressed={people === n} aria-label={n + " people"} onClick={() => setPeople(n)}
+              className="min-h-11 flex-1 rounded-lg border border-border font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-primary aria-pressed:ring-1 aria-pressed:ring-primary">
+              {n}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <div aria-live="polite" aria-atomic="true" className="my-5 border-y border-border py-4 tabular-nums">
+        <p className="text-sm text-muted">Each person for {plan.label}</p>
+        <p className="mt-1 text-3xl font-bold tracking-tight">{formatUzs(share)}</p>
+        <p className="mt-2 text-sm font-medium">Group total <strong>{plan.price}</strong> · {FRIENDS_SEATS} seats</p>
+        <p className={cn("mt-2 text-sm", difference > 0 ? "text-success" : "text-muted")}>
+          {difference > 0 ? "Together you save " + formatUzs(difference) + " over " + people + " separate Premium plans."
+            : difference < 0 ? <><Link href="/premium#prices" className="font-semibold underline">Individual Premium</Link> costs {formatUzs(-difference)} less for two people in total.</>
+            : "Your group keeps all four seats."}
+        </p>
+      </div>
       {isAdmin ? (
         <p className="text-sm text-muted">You are an admin: create groups from a student&apos;s page in the admin panel.</p>
       ) : inGroup ? (
@@ -101,11 +101,13 @@ export function FriendsBuy({
           type="button"
           onClick={buy}
           data-buy="friends"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-premium-gradient px-6 py-3 font-semibold text-white shadow-sm hover:opacity-95"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-2 py-3 text-sm font-semibold text-primary-foreground hover:opacity-95 sm:text-base"
         >
-          Get Friends{compact ? ` · ${formatUzs(plan.priceUzs)}` : ""} <ArrowRight className="h-4 w-4" />
+          Get Friends · {plan.price} <ArrowRight className="h-4 w-4" />
         </button>
       )}
+
+      {!isAdmin && !inGroup && <p className="mt-3 text-center text-xs text-muted">One payment. No automatic renewal.</p>}
 
       {open && (
         <CheckoutDialog

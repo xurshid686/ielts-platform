@@ -65,7 +65,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
             Friends gives Premium to you and up to {FRIENDS_SEATS - 1} friends. Or ask a friend to invite you.
           </p>
           <Link
-            href="/premium"
+            href="/premium/friends"
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-premium-gradient px-5 py-3 font-semibold text-white"
           >
             See the Friends plan <ArrowRight className="h-4 w-4" />
@@ -86,8 +86,12 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
   const ranked = [...group.members].sort((a, b) => b.points_week - a.points_week || b.tests_week - a.tests_week);
   const goalPct = group.goal.target > 0 ? Math.min(100, Math.round((group.goal.done / group.goal.target) * 100)) : 0;
 
+  const remaining = Math.max(0, group.goal.target - group.goal.done);
+  const today = ranked.filter(m => m.practised_today).length;
+  const solo = ranked.length < 2;
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div data-study="friends" className="mx-auto max-w-5xl space-y-6">
       {joined && (
         <div role="status" className="rounded-2xl border border-success/40 bg-success/10 px-5 py-4 text-sm">
           <b>You&apos;re in!</b> Premium is on until {until}. Every premium test is open to you now.
@@ -125,10 +129,71 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <div className="space-y-6">
+      {group.active && (
+        <section aria-label="Weekly goal" className="grid overflow-hidden rounded-3xl border border-border bg-surface sm:grid-cols-[1.6fr_1fr]">
+          <div className="bg-primary/5 p-5 sm:p-7">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-primary">
+              <Target className="h-5 w-5" /> Weekly challenge
+            </h2>
+            <p className="mt-3 text-2xl font-bold tracking-tight">
+              {solo ? "Team up with a friend" : group.goal.reached ? "Weekly goal reached!" :
+                remaining === 1 ? "One more test to go" : remaining + " tests to go"}
+            </p>
+            {!solo && (
+              <>
+                <div className="mt-4 flex justify-between text-sm font-semibold tabular-nums">
+                  <span>{group.goal.done} of {group.goal.target} tests</span>
+                  <span>{goalPct}%</span>
+                </div>
+                <div
+                  className="mt-2 h-3 overflow-hidden rounded-full bg-primary/10"
+                  role="progressbar"
+                  aria-valuenow={goalPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Weekly goal progress"
+                >
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${goalPct}%` }} />
+                </div>
+              </>
+            )}
+            <p className="mt-3 text-sm leading-relaxed text-muted">
+              {solo ? "Your first friend unlocks a shared goal. Together, finish 10 tests in a week to earn 100 XP each." :
+                group.goal.reached ? "Everyone earned 100 XP. A new challenge starts on Monday." :
+                "Earn 100 XP each by reaching the group total. Each test counts once per person. Resets Monday."}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2 text-sm font-semibold">
+              {solo && isBuyer ? (
+                <a href="#invitations" className="rounded-xl bg-primary px-4 py-3 text-primary-foreground">{free ? "Invite friends" : "View invitations"}</a>
+              ) : (
+                <>
+                  <Link href="/reading" className="rounded-xl bg-primary px-4 py-3 text-primary-foreground">Reading</Link>
+                  <Link href="/listening" className="rounded-xl border border-border bg-surface px-4 py-3">Listening</Link>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="p-5 sm:p-7">
+            <h2 className="flex items-center gap-2 text-sm font-semibold"><Flame className="h-5 w-5 text-orange-500" /> Daily challenge</h2>
+            <p className="mt-3 text-xl font-bold">{today === ranked.length ? "Everyone practised!" : today + " of " + ranked.length + " practised"}</p>
+            <p className="mt-1 text-sm text-muted">Practise once each before midnight in Tashkent.</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              {ranked.map(m => (
+                <li key={m.id} className="flex items-center gap-2">
+                  <span className={cn("size-2 shrink-0 rounded-full", m.practised_today ? "bg-success" : "bg-border")} />
+                  <span className="flex-1 truncate">{m.id === profile.id ? "You" : m.name}</span>
+                  <span className={m.practised_today ? "text-success" : "text-muted"}>{m.practised_today ? "Done" : "To do"}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
           {/* Seats meter */}
-          <section aria-label="Seats" className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
+          <section id="invitations" aria-label="Seats" className={cn(!solo && "order-last", "scroll-mt-24 rounded-2xl border border-border bg-surface p-5 shadow-soft")}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-semibold">
                 <span data-testid="accepted">{accepted}</span> of {invitedSeats} invitations accepted
@@ -188,7 +253,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
 
           {/* Friends */}
           <section aria-label="Friends" className="rounded-2xl border border-border bg-surface shadow-soft">
-            <header className="flex items-center gap-2 border-b border-border px-5 py-3">
+            <header className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
               <Trophy className="h-4 w-4 text-premium" />
               <h2 className="font-semibold">Friends this week</h2>
               <span className="text-sm text-muted">· points since Monday</span>
@@ -198,7 +263,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
                 const tier = tierForRating(m.overall ?? m.rating);
                 const me = m.id === profile.id;
                 return (
-                  <li key={m.id} className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-3 last:border-0">
+                  <li key={m.id} className={cn("flex flex-wrap items-center gap-2 border-b border-border px-3 py-4 last:rounded-b-2xl last:border-0 sm:gap-3 sm:px-5", me && "bg-primary/5")}>
                     <span className="w-5 text-sm font-semibold tabular-nums text-muted">{i + 1}</span>
                     <Avatar name={m.name} url={m.avatar_url} size={11} />
                     <div className="min-w-0 flex-1">
@@ -250,38 +315,6 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         </div>
 
         <div className="space-y-6">
-          {/* Weekly goal */}
-          <section aria-label="Weekly goal" className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
-            <h2 className="flex items-center gap-2 font-semibold">
-              <Target className="h-4 w-4 text-primary" /> Weekly goal
-            </h2>
-            {group.members.length < 2 ? (
-              <p className="mt-2 text-sm text-muted">Starts when your first friend joins: 5 tests each, together.</p>
-            ) : (
-              <>
-                <p className="mt-2 text-sm">
-                  <b className="tabular-nums">{Math.min(group.goal.done, group.goal.target)}</b> / {group.goal.target} tests together
-                  this week
-                </p>
-                <div
-                  className="mt-2 h-3 overflow-hidden rounded-full bg-surface-2"
-                  role="progressbar"
-                  aria-valuenow={goalPct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Weekly goal progress"
-                >
-                  <div className="h-full rounded-full bg-premium-gradient" style={{ width: `${goalPct}%` }} />
-                </div>
-                <p className="mt-2 text-xs text-muted">
-                  {group.goal.reached
-                    ? "Goal reached! Everyone got +100 XP. A new goal starts on Monday."
-                    : "Reach it and everyone gets +100 XP. Each test counts once per person."}
-                </p>
-              </>
-            )}
-          </section>
-
           {/* Feed */}
           <section aria-label="Group activity" className="rounded-2xl border border-border bg-surface shadow-soft">
             <h2 className="border-b border-border px-5 py-3 font-semibold">Activity</h2>

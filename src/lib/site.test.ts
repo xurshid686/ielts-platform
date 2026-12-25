@@ -18,7 +18,6 @@ describe("plans", () => {
     for (const p of [...PREMIUM_PLANS, ...ULTIMA_PLANS]) expect(offered.has(p.months)).toBe(true);
   });
   it("Ultima costs more than Premium for the same period", () => {
-    const n = (s: string) => Number(s.replace(/[^0-9.]/g, ""));
     for (const u of ULTIMA_PLANS) {
       const p = PREMIUM_PLANS.find((x) => x.months === u.months);
       if (p) expect(u.priceUzs).toBeGreaterThan(p.priceUzs);
@@ -63,7 +62,7 @@ describe("Friends plan (0077)", () => {
     }
   });
   it("per-person price and request link", () => {
-    expect(perPerson(FRIENDS_PLANS.find((p) => p.months === 3)!)).toBe("62\u00a0500 so'm");
+    expect(perPerson(FRIENDS_PLANS.find((p) => p.months === 3)!)).toBe("62\u00a0250 so'm");
     const text = decodeURIComponent(friendsRequestUrl("a@b.uz", 3).split("?text=")[1]);
     expect(text).toContain("Friends (Premium for 4 people) for 3 months (249\u00a0000 so'm)");
     expect(text).toContain("My account: a@b.uz");

@@ -52,49 +52,42 @@ export default async function FriendsGuidePage({
     providers,
   };
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-16 py-4">
-      <Link href="/premium" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> All plans
-      </Link>
 
-      {/* Hero */}
-      <section className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <div className="space-y-5">
-          <p className="inline-flex items-center gap-2 rounded-full bg-premium/10 px-3 py-1 text-sm font-semibold text-premium">
-            <Users className="h-4 w-4" /> Friends plan · up to {FRIENDS_SEATS} people
+  return (
+    <div data-study="friends" className="mx-auto max-w-5xl space-y-10 pb-12">
+      <Link href="/premium" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <ArrowLeft className="size-4" /> All plans
+      </Link>
+      <section className="grid items-center gap-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold text-primary">
+            <Users className="size-5" /> Friends plan
           </p>
-          <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">
-            Premium for you and {FRIENDS_SEATS - 1} friends
-          </h1>
-          <p className="max-w-xl text-lg text-muted">
-            One person buys, everyone gets every Premium IELTS test. Invite your friends, see who practised most this
-            week, reach a goal together and climb the group leaderboard. Just {perPerson(three)} per person for 3 months.
+          <h1 className="mt-4 text-4xl font-bold sm:text-5xl">Premium for you and {FRIENDS_SEATS - 1} friends</h1>
+          <p className="mt-4 max-w-lg text-lg leading-relaxed text-muted">
+            Study at your own pace and work towards one weekly goal. Everyone gets the full test library, their own scores and 10 AI writing checks a month.
           </p>
-          <FriendsBuy {...buyProps} initialMonths={initialMonths} />
+          <div className="mt-6 hidden sm:block">
+            <Shot src="/friends/friends.jpg" w={1048} h={646} alt="Example group with individual streaks and weekly points" />
+          </div>
         </div>
-        <Shot src="/friends/friends.jpg" w={1048} h={646} alt="A Friends group: each friend's rating, streak and points this week" />
+        <FriendsBuy {...buyProps} initialMonths={initialMonths} />
       </section>
 
-      {/* Steps */}
-      <section aria-labelledby="how" className="space-y-12">
-        <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted">Step by step</p>
-          <h2 id="how" className="mt-1 text-3xl font-bold">How it works</h2>
-        </div>
-
+      <section aria-labelledby="how" className="border-t border-border pt-8">
+        <h2 id="how" className="text-2xl font-bold">How Friends works</h2>
+        <p className="mt-2 text-muted">Open a step to see an example.</p>
+        <div className="mt-5 divide-y divide-border border-y border-border">
         <Step
           n={1}
           icon={<Crown className="h-5 w-5" />}
           title="Get Friends"
           text={
             <>
-              Press <b>Get Friends</b> and choose 1 or 3 months. You message our admin {PREMIUM_TELEGRAM_HANDLE} on
-              Telegram, pay, and we switch your group on. You get Premium straight away and become the group&apos;s
-              buyer.
+              Choose your study period and select <b>Get Friends</b>. Sign in and choose a payment method. For Telegram, send the draft to {PREMIUM_TELEGRAM_HANDLE}. Once payment is confirmed, you can invite your friends.
             </>
           }
-          points={["No card needed: pay the way the admin tells you", "One payment, nothing renews by itself"]}
+          points={["The buyer pays the group total", "One payment, nothing renews by itself"]}
         />
 
         <Step
@@ -134,7 +127,7 @@ export default async function FriendsGuidePage({
           text={
             <>
               Your group page shows every friend&apos;s ratings, streak and points this week, and what everyone
-              practised. Reach the <b>weekly goal</b> (5 tests each) and everyone gets <b>+100 XP</b>. Friend
+              practised. Meet the shared goal of <b>five tests per member</b> in any combination and everyone gets <b>+100 XP</b>. Friend
               hasn&apos;t practised today? Send a <b>Nudge</b>.
             </>
           }
@@ -155,8 +148,8 @@ export default async function FriendsGuidePage({
           points={["The weekly ranking resets every Monday"]}
           shot={{ src: "/friends/leaderboard.jpg", w: 1598, h: 272, alt: "Band 7 Club, first on the Groups leaderboard" }}
         />
+        </div>
       </section>
-
       {/* What everyone gets + rules */}
       <section className="grid gap-6 md:grid-cols-2">
         <div className="rounded-2xl border border-border bg-surface p-6 shadow-soft">
@@ -181,7 +174,7 @@ export default async function FriendsGuidePage({
             {[
               "A person can be in one Friends group at a time.",
               "The buyer can remove a friend only if they haven't taken a test since joining.",
-              "Friends can leave any time; their group Premium then ends.",
+              "Friends can leave at any time. Their group access ends when they leave.",
               "Buying again adds time for the whole group.",
               "Nothing renews automatically.",
             ].map((t) => (
@@ -213,28 +206,16 @@ export default async function FriendsGuidePage({
             Yes, a free one. Send them your invite link: they sign up and come straight back to join.
           </Faq>
           <Faq q="What happens when the group ends?">
-            Everyone keeps their account, results and ratings. The full library closes until the buyer renews, which
-            adds time for the whole group.
+            Everyone keeps their account, results and ratings. Group access ends unless the buyer renews. Any longer individual Premium access continues.
           </Faq>
         </div>
       </section>
-
-      {/* Closing CTA */}
-      <section className="rounded-3xl bg-brand-gradient p-8 text-center text-white shadow-elevated">
-        <h2 className="text-2xl font-bold">Practising is easier together</h2>
-        <p className="mx-auto mt-2 max-w-lg text-white/85">Start a group, invite your friends, and race to the weekly goal.</p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <FriendsBuy {...buyProps} initialMonths={null} compact />
-          <a
-            href="https://t.me/ListeningReadingTests"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-5 py-3 text-sm font-semibold hover:bg-white/25"
-          >
-            <Send className="h-4 w-4" /> Ask a question
-          </a>
-        </div>
-      </section>
+      <div className="flex flex-wrap items-center justify-center gap-5">
+        <a href="#friends-price" className="rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground">Back to group pricing</a>
+        <a href="https://t.me/ListeningReadingTests" target="_blank" rel="noreferrer" className="flex items-center gap-2 font-medium text-primary">
+          <Send className="size-4" /> Ask a question
+        </a>
+      </div>
     </div>
   );
 }
@@ -265,33 +246,23 @@ function Step({
   shot?: { src: string; w: number; h: number; alt: string; narrow?: boolean };
 }) {
   return (
-    <div className="grid items-center gap-8 lg:grid-cols-2" data-step={n}>
-      <div className={n % 2 === 0 && shot ? "lg:order-2" : undefined}>
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-premium-gradient font-bold text-white">
-            {n}
-          </span>
-          <span className="text-premium">{icon}</span>
+    <details data-step={n} className="group">
+      <summary className="flex cursor-pointer list-none items-center gap-3 py-5">
+        <span className="text-sm font-semibold tabular-nums text-muted">0{n}</span>
+        <span className="text-primary">{icon}</span>
+        <span className="flex-1 font-semibold">{title}</span>
+        <ChevronDown className="size-4 group-open:rotate-180" />
+      </summary>
+      <div className="grid items-start gap-5 pb-6 sm:pl-8 lg:grid-cols-2">
+        <div>
+          <p className="leading-relaxed text-muted">{text}</p>
+          <ul className="mt-4 space-y-2 text-sm">
+            {points.map(p => <li className="flex gap-2" key={p}><Target className="mt-1 size-4 shrink-0 text-primary" />{p}</li>)}
+          </ul>
         </div>
-        <h3 className="mt-3 text-2xl font-bold">{title}</h3>
-        <p className="mt-2 text-muted">{text}</p>
-        <ul className="mt-4 space-y-1.5 text-sm">
-          {points.map((p) => (
-            <li key={p} className="flex gap-2">
-              <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {p}
-            </li>
-          ))}
-        </ul>
+        {shot && <Shot {...shot} />}
       </div>
-      {shot ? (
-        <Shot {...shot} />
-      ) : (
-        <div className="hidden rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted lg:block">
-          <Send className="mx-auto mb-2 h-6 w-6 text-[#229ED9]" />
-          Get Friends → message {PREMIUM_TELEGRAM_HANDLE} → pay → your group is on.
-        </div>
-      )}
-    </div>
+    </details>
   );
 }
 
