@@ -55,7 +55,6 @@
   box-shadow:0 5px 18px color-mix(in srgb,var(--foreground) 6%,transparent);
 }
 .library [data-paper-meta] {align-items:center;gap:.75rem}
-.library [data-paper-meta] > div:first-child {display:none}
 .library [data-paper-meta] > svg {color:var(--ink);flex:none;order:2}
 .library [data-paper-meta] > div:last-child {justify-content:flex-start;gap:.35rem .75rem}
 .library [data-paper-meta] > div > span {
