@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { PREMIUM_PLANS } from "@/lib/site";
 import {
@@ -47,6 +48,9 @@ export type BrowserItem = {
   id: string;
   /** URL segment (migration 0044); falls back to `id` when absent. */
   slug: string | null;
+  /** Shared hardcover for full Reading tests or artwork for an individual passage. */
+  readingCover?: string;
+  fullReadingNumber?: number;
   title: string;
   /** Optional smaller line under the title (migration 0076), e.g. a listening test's part topics. */
   subtitle?: string | null;
@@ -486,6 +490,7 @@ export function TestBrowser({
             />
           )}
           {shown.map((t, idx) => {
+            const cover = practice && skill === "reading" ? t.readingCover : undefined;
             const locked = !isOpen(t);
             const isNew = now - new Date(t.createdAt).getTime() < NEW_WINDOW_MS;
             return (
@@ -514,6 +519,17 @@ export function TestBrowser({
                       : "border-border hover:border-primary/40"
                   }`}
                 >
+                  {cover && (
+                    <span data-reading-cover>
+                      <Image src={`/reading-books/${cover}.webp`} alt="" width={164} height={198} unoptimized />
+                      {t.kind === "full" && (
+                        <span data-cover-number>
+                          {t.fullReadingNumber && <span className="sr-only">Full Reading test </span>}
+                          {t.fullReadingNumber}
+                        </span>
+                      )}
+                    </span>
+                  )}
                   <div data-paper-meta className="flex items-start justify-between">
                     {!practice && <span
                       className={`relative flex h-9 w-9 items-center justify-center rounded-xl ${
@@ -533,7 +549,7 @@ export function TestBrowser({
                         </span>
                       )}
                     </span>}
-                    {practice && (
+                    {practice && !cover && (
                       <svg aria-hidden="true" width="36" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                         <path d={skill === "reading" ? "M2 4h29M2 9h22M2 14h29M2 19h16" : "M2 10v4M6 7v10M10 3v18M14 8v8M18 5v14M22 1v22M26 6v12M30 9v6M34 11v2"} />
                       </svg>
