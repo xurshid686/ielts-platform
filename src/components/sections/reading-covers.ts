@@ -4,5 +4,6 @@ import covers from "./reading-cover-files.json";
 const byId = new Map(Object.entries(covers));
 
 export function readingCoverFor(skill: "reading" | "listening", kind: "single" | "full", id: string) {
-  return skill === "reading" && kind === "single" ? byId.get(id) : undefined;
+  if (skill !== "reading") return undefined;
+  return kind === "full" ? "full-test-hardcover" : byId.get(id);
 }

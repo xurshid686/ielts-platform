@@ -48,7 +48,7 @@ export type BrowserItem = {
   id: string;
   /** URL segment (migration 0044); falls back to `id` when absent. */
   slug: string | null;
-  /** Only supplied for illustrated individual Reading passages. */
+  /** Shared hardcover for full Reading tests or artwork for an individual passage. */
   readingCover?: string;
   title: string;
   /** Optional smaller line under the title (migration 0076), e.g. a listening test's part topics. */
@@ -489,7 +489,7 @@ export function TestBrowser({
             />
           )}
           {shown.map((t, idx) => {
-            const cover = practice && skill === "reading" && t.kind === "single" ? t.readingCover : undefined;
+            const cover = practice && skill === "reading" ? t.readingCover : undefined;
             const locked = !isOpen(t);
             const isNew = now - new Date(t.createdAt).getTime() < NEW_WINDOW_MS;
             return (
