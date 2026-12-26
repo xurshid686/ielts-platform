@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { PREMIUM_PLANS } from "@/lib/site";
 import {
@@ -65,6 +66,20 @@ export type BrowserItem = {
 // Which tier section is showing. Deliberately keyed on the test's TIER, not on
 // whether the viewer can open it: a subscriber can open everything, so an
 // access-based "Free" filter would show them the whole library.
+// Fixed pilot set. New uploads and full tests keep their standard icon.
+const readingCovers: Record<string, string> = {
+  "e0a46adf-1dd5-4164-bd94-aee740a093f4": "the-history-of-londons-coffeehouses",
+  "630fe60a-4580-4aba-8c53-9ab70780d2b0": "pluto-seen-up-close-for-the-first-time",
+  "1eb2ef35-9828-4b15-9487-9ec5a8acbae1": "new-filter-promises-clean-water-for-millions",
+  "2c505568-3d94-49f8-b8b9-75cc463c8e62": "putting-the-brakes-on-climate-change",
+  "c8576d74-5154-49cb-890a-20ae52464136": "the-pesticide-free-village",
+  "da2db9f9-925b-4b1e-83ca-8a54a3bd54a5": "answers-underground",
+  "ecb34aa2-55ab-4d73-8561-b48f1a5203e6": "star-performers",
+  "9da6d5f0-2027-4400-b470-1e85c18eaf4c": "a-new-voyage-round-the-world",
+  "39d07768-c5df-47d1-82d8-9c8462c1057d": "bondi",
+  "43668bc3-5030-448d-9f45-6fea497b964d": "the-horseshoe-crab",
+};
+
 type Access = "all" | "free" | "premium";
 
 export function TestBrowser({
@@ -486,6 +501,7 @@ export function TestBrowser({
             />
           )}
           {shown.map((t, idx) => {
+            const cover = practice && skill === "reading" && t.kind === "single" ? readingCovers[t.id] : undefined;
             const locked = !isOpen(t);
             const isNew = now - new Date(t.createdAt).getTime() < NEW_WINDOW_MS;
             return (
@@ -514,6 +530,9 @@ export function TestBrowser({
                       : "border-border hover:border-primary/40"
                   }`}
                 >
+                  {cover && (
+                    <Image data-reading-cover src={`/reading-books/${cover}.webp`} alt="" width={164} height={198} unoptimized />
+                  )}
                   <div data-paper-meta className="flex items-start justify-between">
                     {!practice && <span
                       className={`relative flex h-9 w-9 items-center justify-center rounded-xl ${
@@ -533,7 +552,7 @@ export function TestBrowser({
                         </span>
                       )}
                     </span>}
-                    {practice && (
+                    {practice && !cover && (
                       <svg aria-hidden="true" width="36" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                         <path d={skill === "reading" ? "M2 4h29M2 9h22M2 14h29M2 19h16" : "M2 10v4M6 7v10M10 3v18M14 8v8M18 5v14M22 1v22M26 6v12M30 9v6M34 11v2"} />
                       </svg>

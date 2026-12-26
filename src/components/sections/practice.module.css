@@ -118,3 +118,22 @@
     padding: .25rem;
   }
 }
+
+/* Only illustrated passages reserve a column for a book. */
+.library [data-paper] > div:has(> [data-reading-cover]) {
+  --cover-width:clamp(3.5rem,5.5vw,4.5rem);
+  position:relative;
+}
+.library [data-reading-cover] {
+  position:absolute;
+  top:.875rem;
+  left:1rem;
+  width:var(--cover-width);
+  height:auto;
+}
+.library [data-reading-cover] ~ :is([data-paper-meta],h3,p) {
+  margin-inline-start:calc(var(--cover-width) + .75rem);
+}
+.library [data-reading-cover] ~ h3 {
+  min-height:calc(var(--cover-width) * 1.21 - 2rem);
+}
