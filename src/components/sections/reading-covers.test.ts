@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readingCoverFor } from "./reading-covers";
+import { fullReadingNumbers, readingCoverFor } from "./reading-covers";
 import covers from "./reading-cover-files.json";
 
 describe("Reading artwork", () => {
@@ -13,6 +13,12 @@ describe("Reading artwork", () => {
     expect(readingCoverFor("listening", "single", id)).toBeUndefined();
     expect(readingCoverFor("listening", "full", id)).toBeUndefined();
     expect(readingCoverFor("reading", "single", "new-upload")).toBeUndefined();
+  });
+
+  it("gives each full Reading test one unique catalogue number", () => {
+    const numbers = Object.values(fullReadingNumbers).sort((a, b) => a - b);
+    expect(numbers).toEqual(Array.from({ length: 22 }, (_, i) => i + 1));
+    expect(Object.keys(fullReadingNumbers).some((id) => id in covers)).toBe(false);
   });
 
   it("ships one distinct WebP file per entry", () => {

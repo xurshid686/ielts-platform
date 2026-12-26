@@ -50,6 +50,7 @@ export type BrowserItem = {
   slug: string | null;
   /** Shared hardcover for full Reading tests or artwork for an individual passage. */
   readingCover?: string;
+  fullReadingNumber?: number;
   title: string;
   /** Optional smaller line under the title (migration 0076), e.g. a listening test's part topics. */
   subtitle?: string | null;
@@ -519,7 +520,15 @@ export function TestBrowser({
                   }`}
                 >
                   {cover && (
-                    <Image data-reading-cover src={`/reading-books/${cover}.webp`} alt="" width={164} height={198} unoptimized />
+                    <span data-reading-cover>
+                      <Image src={`/reading-books/${cover}.webp`} alt="" width={164} height={198} unoptimized />
+                      {t.kind === "full" && (
+                        <span data-cover-number>
+                          {t.fullReadingNumber && <span className="sr-only">Full Reading test </span>}
+                          {t.fullReadingNumber}
+                        </span>
+                      )}
+                    </span>
                   )}
                   <div data-paper-meta className="flex items-start justify-between">
                     {!practice && <span

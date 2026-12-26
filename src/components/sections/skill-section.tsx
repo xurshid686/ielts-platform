@@ -6,7 +6,7 @@ import { avg } from "@/lib/utils";
 import { isPremiumActive } from "@/lib/premium";
 import { ultimaPdfIds } from "@/lib/ultima";
 import { hasActiveTrial, passState } from "@/lib/passes";
-import { readingCoverFor } from "./reading-covers";
+import { fullReadingNumbers, readingCoverFor } from "./reading-covers";
 import styles from "./practice.module.css";
 import { TestBrowser, type BrowserItem } from "@/components/sections/test-browser";
 import { TestIndexLinks } from "@/components/sections/test-index-links";
@@ -94,6 +94,7 @@ export async function SkillSection({ skill }: { skill: "reading" | "listening" }
         id: t.id,
         slug: t.slug,
         readingCover: readingCoverFor(skill, t.kind, t.id),
+        fullReadingNumber: skill === "reading" && t.kind === "full" ? fullReadingNumbers[t.id] : undefined,
         title: t.title,
         subtitle: t.subtitle ?? null,
         kind: t.kind ?? "single",

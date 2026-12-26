@@ -137,3 +137,18 @@
 .library [data-reading-cover] ~ h3 {
   min-height:calc(var(--cover-width) * 1.21 - 2rem);
 }
+
+/* Cover the original gold III between the ribbon and lower gilt rule. */
+.library [data-cover-number] {
+  position:absolute;
+  left:42%;
+  width:24%;
+  top:74.5%;
+  height:10.5%;
+  display:grid;
+  place-content:center;
+  background:#091223;
+  color:#ffdc82;
+  font:700 calc(var(--cover-width) * .185)/1 Georgia,serif;
+  font-variant-numeric:lining-nums;
+}
