@@ -78,6 +78,16 @@ const readingCovers: Record<string, string> = {
   "9da6d5f0-2027-4400-b470-1e85c18eaf4c": "a-new-voyage-round-the-world",
   "39d07768-c5df-47d1-82d8-9c8462c1057d": "bondi",
   "43668bc3-5030-448d-9f45-6fea497b964d": "the-horseshoe-crab",
+  "b4560de7-ce91-4df7-9dea-f686d3908e5a": "a-brief-introduction-to-pepper",
+  "ba1ecb79-86ae-4ebf-adcf-978a3b5bac80": "improving-patient-safety",
+  "1c787334-1e2a-4aa2-bcea-6d1336b071f7": "the-2003-heatwave",
+  "8f673e13-042a-4867-bcbd-0698e74f15f8": "a-most-unusual-theatre",
+  "f7eab4ed-87a3-4c6d-bf62-86e00af9b4a1": "being-left-handed-in-a-right-handed-world",
+  "fcd472c2-e73f-4cc7-ae30-490e5867b604": "how-should-reading-be-taught",
+  "e10941e4-c4f6-4293-884e-20b2f10b2c36": "photovoltaics-on-the-rooftop",
+  "34e1027c-60b7-4030-9efe-b5d032f49531": "strategies-for-helping-children-to-learn",
+  "efac0a31-0ff6-4398-bb22-36835dd283f8": "the-problem-of-waste-in-the-21st-century",
+  "92c54ea6-65e2-44cf-85da-56472c0aad27": "the-adaptation-of-dickens-novels-for-film",
 };
 
 type Access = "all" | "free" | "premium";
