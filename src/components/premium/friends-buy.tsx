@@ -1,4 +1,5 @@
 "use client";
+import { useOffer } from "@/components/premium/new-year";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { CheckoutDialog } from "@/components/premium/checkout-dialog";
 import type { PayProvider } from "@/components/premium/payment-logos";
-import { FRIENDS_PLANS, FRIENDS_SEATS, PREMIUM_PLANS, formatUzs } from "@/lib/site";
+import { FRIENDS_PLANS, FRIENDS_SEATS, formatUzs } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,7 +40,7 @@ export function FriendsBuy({
   const [open, setOpen] = useState<boolean>(signedIn && !isAdmin && !inGroup && initialMonths != null);
   const plan = FRIENDS_PLANS.find((p) => p.months === months) ?? FRIENDS_PLANS[0];
   const [people, setPeople] = useState(FRIENDS_SEATS);
-  const individual = PREMIUM_PLANS.find(p => p.months === months);
+  const individual = useOffer().plans.find(p => p.months === months);
   const difference = individual ? individual.priceUzs * people - plan.priceUzs : 0;
   const share = plan.priceUzs / people;
 
@@ -83,7 +84,7 @@ export function FriendsBuy({
         <p className="mt-2 text-sm font-medium">Group total <strong>{plan.price}</strong> · {FRIENDS_SEATS} seats</p>
         <p className={cn("mt-2 text-sm", difference > 0 ? "text-success" : "text-muted")}>
           {difference > 0 ? "Together you save " + formatUzs(difference) + " over " + people + " separate Premium plans."
-            : difference < 0 ? <><Link href="/premium#prices" className="font-semibold underline">Individual Premium</Link> costs {formatUzs(-difference)} less for two people in total.</>
+            : difference < 0 ? <><Link href="/premium#prices" className="font-semibold underline">Individual Premium</Link> costs {formatUzs(-difference)} less for {people} people in total.</>
             : "Your group keeps all four seats."}
         </p>
       </div>

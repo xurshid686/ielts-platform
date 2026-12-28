@@ -1,4 +1,5 @@
 "use client";
+import { useOffer } from "@/components/premium/new-year";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -8,13 +9,13 @@ import { CheckoutDialog, noteCheckout } from "@/components/premium/checkout-dial
 import type { PayProvider } from "@/components/premium/payment-logos";
 import { FRIENDS_PLANS, FRIENDS_SEATS, PREMIUM_PLANS, ULTIMA_PLANS, formatUzs, perPerson } from "@/lib/site";
 
-type Buy = { plan: "premium" | "ultima" | "friends"; months: number };
+type Buy = { plan: "premium" | "ultima" | "friends"; months: number; gift?: boolean };
 
 /**
  * The /premium price row (owner, 2026-11-24, after ieltsx.com/pricing):
  * a period switch, then Free / Premium / Ultima side by side. Pressing a paid
  * plan opens the payment chooser; a guest signs in first and comes back with
- * ?buy=… so the chooser opens by itself. Real prices only: no "was" prices.
+ * ?buy=… so the chooser opens by itself. Offer prices follow the campaign clock.
  */
 export function PricingCards({
   signedIn,
@@ -45,30 +46,31 @@ export function PricingCards({
   useEffect(() => {
     if (signedIn && !isAdmin) noteCheckout("prices");
   }, [signedIn, isAdmin]);
-  const months0 = PREMIUM_PLANS.map((p) => p.months);
+  const { sale, plans } = useOffer();
+  const months0 = plans.map((p) => p.months);
   const [months, setMonths] = useState<number>(
     initialBuy && months0.includes(initialBuy.months) ? initialBuy.months : (months0.at(-1) ?? 1),
   );
   const [buying, setBuying] = useState<Buy | null>(signedIn && !isAdmin ? initialBuy : null);
 
-  const premium = PREMIUM_PLANS.find((p) => p.months === months)!;
+  const premium = plans.find((p) => p.months === months)!;
   const ultima = ULTIMA_PLANS.find((p) => p.months === months) ?? ULTIMA_PLANS[0];
-  const monthly = PREMIUM_PLANS.find((p) => p.months === 1)!;
+  const monthly = plans.find((p) => p.months === 1)!;
   const saved = monthly.priceUzs * months - premium.priceUzs;
   const ultimaMonthly = ULTIMA_PLANS.find((p) => p.months === 1)!;
   const ultimaSaved = ultimaMonthly.priceUzs * months - ultima.priceUzs;
   // Friends stays on the 3-month price. The period switch must not make the
   // 1-month per-person figure the big number.
   const friends = FRIENDS_PLANS.find((p) => p.months === 3) ?? FRIENDS_PLANS[FRIENDS_PLANS.length - 1];
-  const friendsPremium = PREMIUM_PLANS.find((p) => p.months === friends.months);
+  const friendsPremium = plans.find((p) => p.months === friends.months);
   const friendsAlone = (friendsPremium?.priceUzs ?? 0) * FRIENDS_SEATS - friends.priceUzs;
 
-  function buy(plan: Buy["plan"]) {
+  function buy(plan: Buy["plan"], gift = false) {
     if (!signedIn) {
-      router.push(`/login?next=${encodeURIComponent(`/premium?buy=${plan}&months=${months}`)}`);
+      router.push(`/login?next=${encodeURIComponent(`/premium?buy=${plan}&months=${months}${gift ? "&gift=1" : ""}`)}`);
       return;
     }
-    setBuying({ plan, months });
+    setBuying({ plan, months, gift });
   }
 
   const tests = premiumTests > 0 ? `${Math.floor(premiumTests / 10) * 10}+ premium tests` : "Every premium test";
@@ -78,7 +80,7 @@ export function PricingCards({
       <p className="mb-2 text-center text-sm font-semibold">Compare Premium prices</p>
       <div className="flex justify-center">
         <div className="grid w-full max-w-md grid-cols-2 rounded-xl border border-border bg-surface-2 p-1" role="tablist" aria-label="Period">
-          {PREMIUM_PLANS.map((p) => {
+          {plans.map((p) => {
             const save = monthly.priceUzs * p.months - p.priceUzs;
             const on = p.months === months;
             return (
@@ -92,6 +94,7 @@ export function PricingCards({
                 }`}
               >
                 <span className="block">{p.label}</span>
+                {sale && <s className="block text-xs text-muted">{PREMIUM_PLANS.find(x => x.months === p.months)?.price}</s>}
                 <span className="block">{p.price}</span>
                 <span className="block text-xs">
                   {save > 0 ? `Save ${formatUzs(save)}` : "One-time payment"}
@@ -133,13 +136,16 @@ export function PricingCards({
 
         {/* Premium */}
         <Card highlight>
-          <CardHead title="Premium" tag="For students" icon={<Crown className="h-4 w-4" />} />
+          <CardHead title="Premium" tag={sale ? "70% OFF" : "For students"} icon={<Crown className="h-4 w-4" />} />
+          {sale && <s className="mt-3 block text-muted">{PREMIUM_PLANS.find(p => p.months === months)?.price}</s>}
+          <div key={months} className={sale ? "ny27price" : undefined}>
           <Price
             main={formatUzs(premium.priceUzs)}
             per={`/ ${premium.label}`}
-            sub={`≈ ${premium.usd}${months > 1 ? ` · ${formatUzs(Math.round(premium.priceUzs / months))} a month` : ""}`}
+            sub={sale ? "New Year offer · through 5 January" : `≈ ${premium.usd}${months > 1 ? ` · ${formatUzs(Math.round(premium.priceUzs / months))} a month` : ""}`}
             save={saved > 0 ? `Save ${formatUzs(saved)}` : undefined}
           />
+          </div>
           {!isAdmin && (
             <button
               onClick={() => buy("premium")}
@@ -147,6 +153,11 @@ export function PricingCards({
               className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-premium-gradient px-5 py-3 font-semibold text-white shadow-sm hover:opacity-95"
             >
               {premiumActive ? "Add more Premium" : "Get Premium"} <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
+          {!isAdmin && (
+            <button type="button" onClick={() => buy("premium", true)} className="mt-3 w-full rounded-xl border border-premium py-3 font-semibold">
+              Gift Premium to a friend
             </button>
           )}
           <Features
@@ -260,6 +271,7 @@ export function PricingCards({
       {buying && (
         <CheckoutDialog
           plan={buying.plan}
+          gift={buying.gift}
           months={buying.months}
           email={email}
           providers={providers}

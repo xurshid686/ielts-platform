@@ -1,3 +1,4 @@
+import { NewYear } from "@/components/premium/new-year";
 import Link from "next/link";
 import { FriendChallenge } from "@/components/dashboard/friend-challenge";
 import { Campaign } from "@/components/dashboard/campaign";
@@ -60,6 +61,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
+      <NewYear />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">

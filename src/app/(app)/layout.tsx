@@ -1,3 +1,4 @@
+import { OfferClock } from "@/components/premium/new-year";
 import { AppShell } from "@/components/app-shell";
 import { PublicShell } from "@/components/public-shell";
 import { PremiumWelcome } from "@/components/premium-welcome";
@@ -19,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // (/dashboard, /admin, …) and by requireProfile() inside the pages
   // themselves — so falling through to a public shell here is safe.
   const profile = await getProfile();
-  if (!profile) return <PublicShell>{children}</PublicShell>;
+  if (!profile) return <OfferClock now={Date.now()}><PublicShell>{children}</PublicShell></OfferClock>;
 
   const supabase = await createClient();
 
@@ -72,6 +73,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const trialDays = trialDaysLeft(trialEnd);
 
   return (
+    <OfferClock now={Date.now()}>
     <AppShell
       profile={profile}
       notifications={(notifications ?? []) as Notification[]}
@@ -90,5 +92,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       )}
       {children}
     </AppShell>
+    </OfferClock>
   );
 }

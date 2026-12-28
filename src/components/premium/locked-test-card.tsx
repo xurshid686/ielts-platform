@@ -34,7 +34,7 @@ export function LockedTestCard({
   perWeek: number;
   /** Trial length in days when the student may still start it, else null. */
   trialDays: number | null;
-  priceLine: string;
+  priceLine: React.ReactNode;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();

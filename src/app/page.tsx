@@ -1,6 +1,7 @@
+import { OfferClock, HomePlans, NewYear } from "@/components/premium/new-year";
 import Link from "next/link";
 import { BookOpen, Headphones, PenLine, Mic, ArrowRight } from "lucide-react";
-import { CONTACT_TELEGRAM_URL, PREMIUM_PLANS, SITE_NAME, formatUzs } from "@/lib/site";
+import { CONTACT_TELEGRAM_URL, SITE_NAME } from "@/lib/site";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ const H2 =
 const FAQS: { q: string; a: string }[] = [
   {
     q: "Is it really free?",
-    a: `Yes. You can create an account and practise Reading, Listening, Writing and Speaking for free. Premium adds the premium tests and instant mock exam entry, for ${PREMIUM_PLANS.map((p) => `${p.price} for ${p.label}`).join(" or ")}.`,
+    a: `Yes. You can create an account and practise Reading, Listening, Writing and Speaking for free. Premium adds the premium tests and instant mock exam entry.`,
   },
   {
     q: "How is my band score calculated?",
@@ -55,9 +56,10 @@ export default async function Home() {
     { name: "Writing", Icon: PenLine, href: "/register?next=%2Fwriting", count: stats && stats.task1 + stats.task2, detail: "Write under exam conditions with a live word count." },
     { name: "Speaking", Icon: Mic, href: "/register?next=%2Fspeaking", count: null, detail: "Record your answers and listen back." },
   ];
-  const monthly = PREMIUM_PLANS.find(p => p.months === 1);
+
 
   return (
+    <OfferClock now={Date.now()}>
     <div className="study-front min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-background">
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
@@ -77,6 +79,7 @@ export default async function Home() {
         </div>
       </header>
       <main className="study-home mx-auto max-w-6xl px-5">
+        <NewYear />
         <section className="grid items-center gap-10 py-10 lg:grid-cols-2 lg:gap-16 lg:py-16">
           <div>
             <p className="study-label">Computer-delivered IELTS</p>
@@ -139,17 +142,7 @@ export default async function Home() {
               </details>
           </div>
           <div className="rounded-lg border border-border bg-surface px-5 py-2">
-            {PREMIUM_PLANS.map(plan => {
-              const saving = monthly ? monthly.priceUzs * plan.months - plan.priceUzs : 0;
-              return (
-                <div key={plan.months} className="border-b border-border py-4">
-                  <div className="flex flex-wrap justify-between gap-2 font-semibold">
-                    <span>{plan.label}</span><span className="tabular-nums">{plan.price}</span>
-                  </div>
-                  {saving > 0 && <p className="mt-1 text-sm text-primary">{formatUzs(Math.round(plan.priceUzs / plan.months))} per month · Save {formatUzs(saving)} compared with monthly payments</p>}
-                </div>
-              );
-            })}
+            <HomePlans />
             <Button asChild className="mt-5 w-full"><Link href="/premium#prices">Compare all plans <ArrowRight /></Link></Button>
             <p className="my-3 text-center text-sm text-muted">One payment. No automatic renewal.</p>
             <Link className="mb-3 block text-center text-sm underline" href="/premium#friends">Studying together? See the Friends plan</Link>
@@ -231,5 +224,6 @@ export default async function Home() {
         </div>
       </footer>
     </div>
+    </OfferClock>
   );
 }

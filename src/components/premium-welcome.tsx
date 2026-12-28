@@ -1,4 +1,5 @@
 "use client";
+import { useOffer } from "@/components/premium/new-year";
 
 import { useState } from "react";
 import { Crown, X } from "lucide-react";
@@ -15,6 +16,7 @@ export function PremiumWelcome({
   until: string | null;
 }) {
   const [open, setOpen] = useState(show);
+  const { sale } = useOffer();
   if (!open) return null;
 
   function close() {
@@ -25,6 +27,9 @@ export function PremiumWelcome({
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
       <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-premium/30 bg-surface text-center shadow-elevated">
+        {sale && <span aria-hidden="true" className="ny27confetti">{Array.from({length: 30}, (_, i) =>
+          <i key={i} style={{left: (i * 37 % 99) + "%", animationDelay: (i % 7) * 0.1 + "s"}} />
+        )}</span>}
         <div className="bg-premium-gradient px-6 py-8 text-white">
           <button
             onClick={close}

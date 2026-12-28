@@ -1,0 +1,40 @@
+.ny27 {
+  color: white;
+  background: radial-gradient(ellipse at 85% 0%, #25477b, transparent 65%), linear-gradient(120deg,#071329,#11294e);
+  border: 1px solid #be9856;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.ny27.fixed { position:fixed }
+.ny27::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background-image:radial-gradient(#fff9 1px,transparent 1.5px),radial-gradient(#ffdc8baa 1.5px, transparent 2px);
+  background-size:61px 83px,107px 137px;
+  mask-image:linear-gradient(100deg, #0002, #0008 55%,#0004);
+}
+a.ny27button {
+  display:block;
+  background:linear-gradient(115deg,#fff1bc,#f4be5a);
+  color:#101d36;
+  text-align:center;
+  font-weight:700;
+  border-radius:12px;
+  padding:12px 16px;
+}
+@media(min-width:640px){a.ny27button.sticky{display:none}}
+@media(prefers-reduced-motion:no-preference){
+  .ny27::before { animation:nySnow 12s linear infinite }
+  .ny27button:hover { filter:brightness(1.09) }
+  .ny27price {animation:nyPrice .35s ease-out}
+  .ny27confetti { position:absolute;inset:0;pointer-events:none;overflow:hidden }
+  .ny27confetti i { position:absolute;top:-12px;width:6px;height:10px;background:#ffd057;animation:nyFall 1.9s ease-in both }
+  .ny27confetti i:nth-child(odd) {background:#8cdfff}
+}
+@keyframes nySnow {to{background-position:0 83px,0 137px}}
+@keyframes nyPrice {from{opacity:.45;transform:translateY(4px)}}
+@keyframes nyFall {to{transform:translate(24px,560px) rotate(600deg)}}

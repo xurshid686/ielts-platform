@@ -1,4 +1,5 @@
 import "server-only";
+import { onSale, salePlans } from "../new-year";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FRIENDS_PLANS, PREMIUM_PLANS, ULTIMA_PLANS, formatUzs } from "@/lib/site";
 import type { Provider } from "./config";
@@ -54,7 +55,7 @@ export const PAY_PLANS: PayPlan[] = ["premium", "ultima", "friends"];
 
 /** The plan for a number of months, priced on the SERVER (Premium, Ultima 0074, Friends 0077). */
 export function planFor(months: number, plan: PayPlan = "premium") {
-  const table = plan === "ultima" ? ULTIMA_PLANS : plan === "friends" ? FRIENDS_PLANS : PREMIUM_PLANS;
+  const table = plan === "ultima" ? ULTIMA_PLANS : plan === "friends" ? FRIENDS_PLANS : onSale(Date.now()) ? salePlans : PREMIUM_PLANS;
   const p = table.find((x) => x.months === months);
   return p ? { ...p, plan, amountTiyin: p.priceUzs * 100 } : null;
 }

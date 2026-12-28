@@ -1,9 +1,9 @@
 "use client";
+import { useOffer } from "@/components/premium/new-year";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { PREMIUM_PLANS } from "@/lib/site";
 import {
   Search,
   FileText,
@@ -96,6 +96,7 @@ export function TestBrowser({
   /** Free passes left this week; null for guests and members (no pass UI). */
   passesLeft?: number | null;
 }) {
+  const { plans, sale } = useOffer();
   const passSet = useMemo(() => new Set(passTestIds), [passTestIds]);
   const hasPdf = useMemo(() => new Set(pdfIds), [pdfIds]);
   const [query, setQuery] = useState("");
@@ -502,8 +503,8 @@ export function TestBrowser({
                     note={
                       leadingTier === "free"
                         ? passesLeft != null && passesLeft > 0
-                          ? `${passesLeft} free this week · or all of them with Premium, from ${PREMIUM_PLANS[0].price}`
-                          : `Included with Premium, from ${PREMIUM_PLANS[0].price}`
+                          ? `${passesLeft} free this week · or all of them with Premium, from ${plans[0].price}`
+                          : `Included with Premium, from ${plans[0].price}`
                         : undefined
                     }
                   />
@@ -562,7 +563,7 @@ export function TestBrowser({
                       )}
                       {t.tier === "premium" && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-premium-gradient px-2 py-0.5 text-xs font-bold text-white shadow-sm">
-                          <Crown className="h-3 w-3" /> Premium
+                          <Crown className="h-3 w-3" /> {locked && sale ? "70% OFF" : "Premium"}
                         </span>
                       )}
                       <Badge kind={t.kind} passage={t.passage} skill={skill} />
@@ -625,7 +626,7 @@ export function TestBrowser({
                       {locked
                         ? passesLeft != null && passesLeft > 0
                           ? "Free this week"
-                          : `Unlock from ${PREMIUM_PLANS[0].price}`
+                          : `Unlock from ${plans[0].price}`
                         : t.attempts
                           ? t.best != null
                             ? `Best band ${t.best}`

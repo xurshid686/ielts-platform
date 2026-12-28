@@ -1,6 +1,6 @@
+import { OfferPrices } from "@/components/premium/new-year";
 import Link from "next/link";
 import { ArrowRight, Crown } from "lucide-react";
-import { PREMIUM_PLANS } from "@/lib/site";
 
 /**
  * Slim line shown on every app page while the 3-day trial runs (0069).
@@ -26,7 +26,7 @@ export function TrialBanner({ days, end }: { days: number; end?: string }) {
         </span>
       </span>
       <Link href="/premium#prices" className="inline-flex items-center gap-1 font-semibold text-premium hover:underline">
-        {days === 0 ? "Reopen all tests from" : "Keep access from"} {PREMIUM_PLANS[0].price} <ArrowRight className="h-4 w-4" />
+        {days === 0 ? "Reopen all tests from" : "Keep access from"} <OfferPrices short /> <ArrowRight className="h-4 w-4" />
       </Link>
     </div>
   );

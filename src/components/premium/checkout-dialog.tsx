@@ -1,18 +1,18 @@
 "use client";
+import { useOffer } from "@/components/premium/new-year";
 
 import { useEffect, useState, useTransition } from "react";
+import { premiumDraft, onSale } from "@/lib/new-year";
 import { Check, Loader2, Send, X } from "lucide-react";
 import { startCheckout } from "@/app/actions/payments";
 import { PaymentLogo, type PayProvider } from "@/components/premium/payment-logos";
 import {
   FRIENDS_PLANS,
   FRIENDS_SEATS,
-  PREMIUM_PLANS,
   PREMIUM_TELEGRAM_HANDLE,
   ULTIMA_PLANS,
   formatUzs,
   friendsRequestUrl,
-  premiumRequestUrl,
   ultimaRequestUrl,
 } from "@/lib/site";
 
@@ -33,20 +33,27 @@ type Method = PayProvider | "telegram";
  */
 export function CheckoutDialog({
   plan,
+  gift = false,
   months,
   email,
   providers,
   onClose,
 }: {
+  gift?: boolean;
   plan: "premium" | "ultima" | "friends";
   months: number;
   email: string | null;
   providers: PayProvider[];
   onClose: () => void;
 }) {
-  const table = plan === "ultima" ? ULTIMA_PLANS : plan === "friends" ? FRIENDS_PLANS : PREMIUM_PLANS;
+  const { plans, sale } = useOffer();
+  const [initialSale] = useState(sale);
+  const changed = plan === "premium" && initialSale !== sale;
+  const [recipient, setRecipient] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const table = plan === "ultima" ? ULTIMA_PLANS : plan === "friends" ? FRIENDS_PLANS : plans;
   const chosen = table.find((p) => p.months === months) ?? table[0];
-  const online: PayProvider[] = providers;
+  const online: PayProvider[] = gift ? [] : providers;
   const [method, setMethod] = useState<Method>(online[0] ?? "telegram");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -54,14 +61,20 @@ export function CheckoutDialog({
   const label = plan === "ultima" ? "Ultima" : plan === "friends" ? `Friends (${FRIENDS_SEATS} people)` : "Premium";
   const price = formatUzs(chosen.priceUzs);
   const period = chosen.label;
-  const requestUrl = plan === "ultima" ? ultimaRequestUrl : plan === "friends" ? friendsRequestUrl : premiumRequestUrl;
-  const telegramUrl = requestUrl(email, chosen.months);
-  const draft = new URL(telegramUrl).searchParams.get("text");
+  const telegramUrl = plan === "premium"
+    ? premiumDraft(email, chosen.months, sale, gift ? recipient : undefined)
+    : (plan === "ultima" ? ultimaRequestUrl : friendsRequestUrl)(email, chosen.months);
+  const draft = telegramUrl && new URL(telegramUrl).searchParams.get("text");
 
   useEffect(() => { noteCheckout("open"); }, []);
 
   function go() {
     setError(null);
+    if (changed || !telegramUrl || (gift && !confirmed)) return;
+    if (plan === "premium" && sale !== onSale(Date.now())) {
+      setError("Prices changed. Please refresh and review the total.");
+      return;
+    }
     if (method === "telegram") {
       noteCheckout("telegram");
       window.location.assign(telegramUrl);
@@ -94,7 +107,7 @@ export function CheckoutDialog({
           <Send className="h-4 w-4 text-[#229ED9]" /> Telegram
         </span>
       ),
-      note: `Send the draft to ${PREMIUM_TELEGRAM_HANDLE}. Our admin will reply with payment details and activate your plan after payment.`,
+      note: `Send the draft to ${PREMIUM_TELEGRAM_HANDLE}. Our admin will reply with payment details and activate ${gift ? "your friend’s" : "your"} plan after payment.`,
       enabled: true,
     },
   ];
@@ -115,7 +128,7 @@ export function CheckoutDialog({
           <X className="h-4 w-4" />
         </button>
         <h3 id="checkout-title" className="text-lg font-bold">
-          {online.length ? "Choose how to pay" : `Get ${label}`}
+          {gift ? "Gift Premium" : online.length ? "Choose how to pay" : `Get ${label}`}
         </h3>
         <div className="mt-3 flex items-baseline justify-between rounded-xl bg-surface-2 px-4 py-3">
           <span className="text-sm">
@@ -124,6 +137,21 @@ export function CheckoutDialog({
           <span className="text-lg font-extrabold tabular-nums">{price}</span>
         </div>
 
+        {gift && (
+          <div className="mt-4 space-y-3 text-sm">
+            <label className="block font-medium">Friend’s MockOnline account email
+              <input type="email" autoComplete="off" autoCapitalize="none" maxLength={254}
+                className="mt-2 block w-full rounded-lg border border-border bg-surface p-3 text-base"
+                value={recipient} onChange={e => { setRecipient(e.target.value); setConfirmed(false); }} />
+            </label>
+            <p>Ask your friend for their registered email. The admin will verify it before payment and add {period} to their account.</p>
+            {recipient && !telegramUrl && <p role="alert">Enter a valid email different from your own.</p>}
+            {telegramUrl && <label className="flex gap-2 break-all">
+              <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
+              Send this gift to {recipient.trim()}
+            </label>}
+          </div>
+        )}
         <div className="mt-4 space-y-2" role="radiogroup" aria-label="Payment method">
           {rows.map((r) => {
             const selected = method === r.id;
@@ -161,6 +189,7 @@ export function CheckoutDialog({
           })}
         </div>
 
+        {changed && <p role="alert" className="mt-3 text-sm text-danger">The price has changed. Close this window and choose your plan again to confirm the new total.</p>}
         {error && (
           <p role="alert" className="mt-3 text-sm text-danger">
             {error}
@@ -169,13 +198,13 @@ export function CheckoutDialog({
 
         <button
           onClick={go}
-          disabled={pending}
+          disabled={pending || changed || !telegramUrl || (gift && !confirmed)}
           className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-premium-gradient px-5 py-3 font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
         >
           {pending && <Loader2 className="h-4 w-4 animate-spin" />}
           {method === "telegram" ? "Continue on Telegram" : `Pay ${price}`}
         </button>
-        {method === "telegram" && draft && (
+        {method === "telegram" && !changed && draft && (!gift || confirmed) && (
           <details className="mt-3 text-sm">
             <summary className="cursor-pointer font-medium text-primary">Telegram opened without a message?</summary>
             <p className="mt-2 text-muted">Copy this request and send it to {PREMIUM_TELEGRAM_HANDLE}.</p>
