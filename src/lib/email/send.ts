@@ -1,3 +1,4 @@
+import { reminderPrices } from "../new-year";
 // Transactional email via Resend (https://resend.com). Server-only.
 //
 // Needs RESEND_API_KEY. EMAIL_FROM should be an address on a domain verified in
@@ -13,7 +14,7 @@
 // tested; this module is the transport and the branding.
 import "server-only";
 
-import { CONTACT_TELEGRAM_URL, PREMIUM_PRICE_LINE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { CONTACT_TELEGRAM_URL, SITE_NAME, SITE_URL } from "@/lib/site";
 import {
   buildAdminPromotionEmail,
   buildMockReceiptEmail,
@@ -175,7 +176,7 @@ export function sendReminderEmail(
               ...common,
               stage: email.stage,
               endsOn: email.endsOn,
-              priceLine: PREMIUM_PRICE_LINE,
+              priceLine: reminderPrices(Date.now()),
               group: email.group ?? null,
             });
   return sendEmail({

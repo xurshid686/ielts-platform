@@ -1,4 +1,5 @@
 "use client";
+import { useOffer } from "@/components/premium/new-year";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { CheckoutDialog } from "@/components/premium/checkout-dialog";
 import type { PayProvider } from "@/components/premium/payment-logos";
-import { FRIENDS_PLANS, FRIENDS_SEATS, PREMIUM_PLANS, formatUzs, perPerson } from "@/lib/site";
+import { FRIENDS_PLANS, FRIENDS_SEATS, formatUzs, perPerson } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
@@ -40,7 +41,7 @@ export function FriendsBuy({
   );
   const [open, setOpen] = useState<boolean>(signedIn && !isAdmin && !inGroup && initialMonths != null);
   const plan = FRIENDS_PLANS.find((p) => p.months === months) ?? FRIENDS_PLANS[0];
-  const alone = (PREMIUM_PLANS.find((p) => p.months === months)?.priceUzs ?? 0) * FRIENDS_SEATS - plan.priceUzs;
+  const alone = (useOffer().plans.find((p) => p.months === months)?.priceUzs ?? 0) * FRIENDS_SEATS - plan.priceUzs;
 
   const buy = () => {
     if (!signedIn) {

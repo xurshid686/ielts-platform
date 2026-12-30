@@ -1,3 +1,4 @@
+import { OfferPrices } from "@/components/premium/new-year";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Crown, ArrowLeft } from "lucide-react";
@@ -7,7 +8,6 @@ import { PASSES_PER_WEEK, TRIAL_DAYS } from "@/lib/premium";
 import { canOpenPremium, canOpenTrack } from "@/lib/tests/access";
 import { passState, trialEligible } from "@/lib/passes";
 import { LockedTestCard } from "@/components/premium/locked-test-card";
-import { PREMIUM_PRICE_LINE } from "@/lib/site";
 import { TestRunner } from "@/components/test-runner";
 import { GuestTestLauncher } from "@/components/sections/guest-test-launcher";
 import { testJsonLd, faqForTest, faqJsonLd, breadcrumbJsonLd } from "@/lib/seo";
@@ -138,7 +138,7 @@ export async function TestDetail({
             passesLeft={PASSES_PER_WEEK > 0 && passes ? passes.left : null}
             perWeek={PASSES_PER_WEEK}
             trialDays={offerTrial ? TRIAL_DAYS : null}
-            priceLine={PREMIUM_PRICE_LINE}
+            priceLine={<OfferPrices />}
           />
         </div>
         <p className="mt-4 text-center text-xs text-muted">

@@ -18,14 +18,15 @@ async function origin(): Promise<string> {
 }
 
 /**
- * Start a Premium payment (0073). The browser sends only the period and the
+ * Start a Premium payment (0073). The browser confirms the displayed total, period and
  * provider; the AMOUNT comes from the server's plan table and is stored on the
  * order, which is what the webhook checks the provider against.
  */
 export async function startCheckout(
   months: number,
   provider: Provider,
-  plan: PayPlan = "premium",
+  plan: PayPlan,
+  expectedUzs: number,
 ): Promise<CheckoutResult> {
   const supabase = await createClient();
   const {
@@ -34,12 +35,14 @@ export async function startCheckout(
   if (!user) return { ok: false, error: "Please sign in first." };
 
   if (!PAY_PLANS.includes(plan)) return { ok: false, error: "Choose Premium, Ultima or Friends." };
-  if (!planFor(months, plan)) return { ok: false, error: "Choose 1 month or 3 months." };
+  const quote = planFor(months, plan);
+  if (!quote) return { ok: false, error: "Choose 1 month or 3 months." };
+  if (quote.priceUzs !== expectedUzs) return { ok: false, error: "Prices changed. Refresh and confirm the new total." };
   const payme = provider === "payme" ? paymeConfig() : null;
   const click = provider === "click" ? clickConfig() : null;
   if (!payme && !click) return { ok: false, error: "This payment method isn't available yet." };
 
-  const order = await createOrder({ userId: user.id, email: user.email ?? null, months, provider, plan });
+  const order = await createOrder({ userId: user.id, email: user.email ?? null, provider, quote });
   if (!order) return { ok: false, error: "Could not start the payment. Please try again." };
 
   const returnUrl = `${await origin()}/premium/thanks?order=${order.id}`;

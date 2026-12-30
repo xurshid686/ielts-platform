@@ -1,3 +1,5 @@
+import { offerTime } from "@/lib/offer-time";
+import { OfferClock, OfferPrices, NewYear } from "@/components/premium/new-year";
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
@@ -19,7 +21,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { TIERS, type TierName } from "@/lib/rating";
 import { RankBadge } from "@/components/rating/rank-badge";
-import { CONTACT_TELEGRAM_URL, PREMIUM_PLANS, SITE_NAME } from "@/lib/site";
+import { CONTACT_TELEGRAM_URL, SITE_NAME } from "@/lib/site";
 import { getSiteStats } from "@/lib/site-stats";
 import { TryQuestion } from "@/components/landing/try-question";
 import { CountUp } from "@/components/landing/count-up";
@@ -50,7 +52,7 @@ const H2 =
 const FAQS: { q: string; a: string }[] = [
   {
     q: "Is it really free?",
-    a: `Yes. You can create an account and practise Reading, Listening, Writing and Speaking for free. Premium adds the premium tests and instant mock exam entry, for ${PREMIUM_PLANS.map((p) => `${p.price} for ${p.label}`).join(" or ")}.`,
+    a: `Yes. You can create an account and practise Reading, Listening, Writing and Speaking for free. Premium adds the premium tests and instant mock exam entry.`,
   },
   {
     q: "How is my band score calculated?",
@@ -118,7 +120,9 @@ export default async function Home() {
         </div>
       </header>
 
+      <OfferClock now={offerTime()}>
       <main className="relative mx-auto max-w-6xl px-6">
+        <NewYear />
         {/* ---- Hero ---- */}
         <section className="pb-14 pt-16 text-center sm:pb-20 sm:pt-24">
           {/* Two columns from `lg`: the pitch on the left, one real question
@@ -302,11 +306,11 @@ export default async function Home() {
             </span>
             <span>
               <span className="flex items-center gap-2 font-semibold">
-                Premium from {PREMIUM_PLANS[0].price}
+                Premium from <OfferPrices short />
                 <ArrowRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
               </span>
               <span className="mt-1 block text-sm text-muted">
-                Every premium test and instant mock exam entry. {PREMIUM_PLANS.map((p) => `${p.price} for ${p.label}`).join(", ")}.
+                Every premium test and instant mock exam entry. <OfferPrices />.
               </span>
             </span>
           </Link>
@@ -497,6 +501,7 @@ export default async function Home() {
           </div>
         </section>
       </main>
+      </OfferClock>
 
       <footer className="border-t border-border/60">
         <div className="mx-auto max-w-6xl px-6 py-10">

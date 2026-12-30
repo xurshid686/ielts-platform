@@ -1,6 +1,6 @@
+import { OfferPrices } from "@/components/premium/new-year";
 import Link from "next/link";
 import { ArrowRight, Crown } from "lucide-react";
-import { PREMIUM_PRICE_LINE } from "@/lib/site";
 
 /**
  * The "How to get Premium" box: the price and a button to the Premium page.
@@ -15,7 +15,7 @@ export function PremiumContact({ className = "" }: { className?: string }) {
       className={`rounded-xl border border-premium/30 bg-premium/5 p-4 text-sm ${className}`}
     >
       <p className="font-medium">
-        Premium: <span className="tabular-nums">{PREMIUM_PRICE_LINE}</span>
+        Premium: <span className="tabular-nums"><OfferPrices /></span>
       </p>
       <p className="mt-1 text-muted">
         Every premium test and instant mock exam entry.

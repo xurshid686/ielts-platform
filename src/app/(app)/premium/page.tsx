@@ -1,3 +1,4 @@
+import { NewYear } from "@/components/premium/new-year";
 import Link from "next/link";
 import { ArrowUp, Check, ChevronDown, Crown, CreditCard, FileDown, Send } from "lucide-react";
 import { getProfile } from "@/lib/auth";
@@ -23,7 +24,7 @@ import { Detail } from "@/components/landing/detail";
 
 export const metadata = {
   title: "Premium",
-  description: `No predictions: nobody can tell you what will be on your IELTS exam. Premium gives you easy access to every premium test on the real computer-delivered exam screen, plus instant mock exam entry. ${PREMIUM_PLANS.map(
+  description: `No predictions: nobody can tell you what will be on your IELTS exam. Premium gives you easy access to every premium test on the real computer-delivered exam screen, plus instant mock exam entry. Regular prices: ${PREMIUM_PLANS.map(
     (p) => `${formatUzs(p.priceUzs)} for ${p.label}`,
   ).join(", ")}. Ultima for teachers adds a PDF of every reading test with answers: ${ULTIMA_PLANS.map(
     (p) => `${p.price} for ${p.label}`,
@@ -39,7 +40,7 @@ export const metadata = {
  * first and returns with ?buy=<plan>&months=<n>, which reopens it.
  *
  * Prices are the owner's constants (lib/site.ts); counts are read at render time.
- * Real prices only: no countdowns or "was" prices (owner). Speaking is NOT sold
+ * The seasonal offer uses regular prices as its baseline. Speaking is NOT sold
  * here (owner, 2026-11-10).
  *
  * Headline (owner, 2026-12-01): "We don't sell predictions". Other IELTS sites
@@ -78,7 +79,7 @@ function Struck({ children }: { children: React.ReactNode }) {
 export default async function PremiumPage({
   searchParams,
 }: {
-  searchParams: Promise<{ buy?: string; months?: string }>;
+  searchParams: Promise<{ buy?: string; months?: string; gift?: string }>;
 }) {
   const profile = await getProfile();
   const supabase = await createClient();
@@ -106,11 +107,12 @@ export default async function PremiumPage({
     sp.buy === "premium" || sp.buy === "ultima" || sp.buy === "friends" ? sp.buy : null;
   const buyMonths = Number(sp.months);
   const initialBuy = buyPlan
-    ? { plan: buyPlan, months: PREMIUM_PLANS.some((p) => p.months === buyMonths) ? buyMonths : 1 }
+    ? { plan: buyPlan, gift: buyPlan === "premium" && sp.gift === "1", months: PREMIUM_PLANS.some((p) => p.months === buyMonths) ? buyMonths : 1 }
     : null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-12 py-4">
+      {!active && <NewYear pricing />}
       <header className="pt-4 text-center sm:pt-8">
         <p className={EYEBROW}>Premium</p>
         <h1 className="mx-auto mt-4 max-w-4xl text-balance text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">

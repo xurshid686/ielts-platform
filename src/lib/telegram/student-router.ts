@@ -1,6 +1,4 @@
-// Pure: parses what a student sends the student bot. No imports (unit-tested
-// without the @/ alias, like router.ts and teacher-router.ts).
-
+import { reminderPrices } from "../new-year";
 export type StudentCommand =
   | { kind: "link"; code: string }
   | { kind: "start" }
@@ -43,6 +41,6 @@ export function dailyText(o: {
   if (o.kind === "pass") lines.push("Premium test: open it free with one of your weekly passes.");
   if (o.monday && o.passesLeft != null) lines.push("🎁 Your 3 free Premium tests for this week are ready.");
   else if (o.passesLeft != null && o.passesLeft > 0) lines.push(`You have ${o.passesLeft} free Premium test${o.passesLeft === 1 ? "" : "s"} left this week.`);
-  if (o.trialDaysLeft === 1) lines.push("⏳ Your free trial ends tomorrow. Premium is from 49 000 so'm at mockonline.uz/premium.");
+  if (o.trialDaysLeft === 1) lines.push(`⏳ Your free trial ends tomorrow. Premium is from ${reminderPrices(Date.now(), true)} at mockonline.uz/premium.`);
   return lines.join("\n");
 }

@@ -1,3 +1,5 @@
+import { NewYear } from "@/components/premium/new-year";
+import { isPremiumActive } from "@/lib/premium";
 import { Suspense } from "react";
 import { Flame } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
@@ -47,6 +49,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {!isPremiumActive(profile) && <NewYear />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
