@@ -16,6 +16,11 @@ describe("New Year Premium", () => {
       expect(new URL(premiumDraft("a@b.uz", p.months, true)!).searchParams.get("text")).toContain(p.price);
     }
   });
+  it("shows the three-month saving against the regular three-month price", () => {
+    expect(salePlans[0].note).toBeUndefined();
+    expect(salePlans[1].note).toBe("Save 69\u00a0300 so'm");
+  });
+
   it("expires both email and Telegram prices at midnight in Tashkent", () => {
     for (const plan of salePlans) expect(reminderPrices(END - 1)).toContain(plan.price);
     expect(reminderPrices(END - 1, true)).toContain(salePlans[0].price);

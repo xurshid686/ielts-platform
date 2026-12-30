@@ -52,8 +52,6 @@ export function PricingCards({
 
   const premium = plans.find((p) => p.months === months)!;
   const ultima = ULTIMA_PLANS.find((p) => p.months === months) ?? ULTIMA_PLANS[0];
-  const monthly = plans.find((p) => p.months === 1)!;
-  const saved = monthly.priceUzs * months - premium.priceUzs;
   const ultimaMonthly = ULTIMA_PLANS.find((p) => p.months === 1)!;
   const ultimaSaved = ultimaMonthly.priceUzs * months - ultima.priceUzs;
   const friends = FRIENDS_PLANS.find((p) => p.months === months) ?? FRIENDS_PLANS[0];
@@ -75,7 +73,6 @@ export function PricingCards({
       <div className="flex justify-center">
         <div className="grid w-full max-w-md grid-cols-2 gap-2 sm:gap-3" role="radiogroup" aria-label="Period">
           {plans.map((p) => {
-            const save = monthly.priceUzs * p.months - p.priceUzs;
             const on = p.months === months;
             return (
               <label
@@ -103,7 +100,7 @@ export function PricingCards({
                 {sale && <s className="block text-xs opacity-80">{PREMIUM_PLANS.find(x => x.months === p.months)?.price}</s>}
                 <span className="block text-base font-bold tabular-nums sm:text-xl">{p.price}</span>
                 <span className="mt-1 block text-xs">
-                  {save > 0 ? `Save ${formatUzs(save)}` : "One-time payment"}
+                  {p.note ?? "One-time payment"}
                 </span>
               </label>
             );
@@ -149,7 +146,7 @@ export function PricingCards({
             main={formatUzs(premium.priceUzs)}
             per={`/ ${premium.label}`}
             sub={sale ? "New Year offer · through 5 January" : `≈ ${premium.usd}${months > 1 ? ` · ${formatUzs(Math.round(premium.priceUzs / months))} a month` : ""}`}
-            save={saved > 0 ? `Save ${formatUzs(saved)}` : undefined}
+            save={premium.note}
           />
           </div>
           {!isAdmin && (

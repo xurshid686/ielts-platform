@@ -6,7 +6,8 @@ export const onSale = (now: number) => now >= START && now < END;
 
 export const salePlans: Plan[] = PREMIUM_PLANS.map(({ months, label, priceUzs }) => {
   const total = Math.round(priceUzs * 0.3);
-  return { months, label, priceUzs: total, price: formatUzs(total), usd: "" };
+  const note = months === 3 ? `Save ${formatUzs(priceUzs - total)}` : undefined;
+  return { months, label, priceUzs: total, price: formatUzs(total), usd: "", note };
 });
 
 export function reminderPrices(now: number, short = false) {
