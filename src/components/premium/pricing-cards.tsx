@@ -79,27 +79,39 @@ export function PricingCards({
     <>
       <p className="mb-2 text-center text-sm font-semibold">Compare Premium prices</p>
       <div className="flex justify-center">
-        <div className="grid w-full max-w-md grid-cols-2 rounded-xl border border-border bg-surface-2 p-1" role="tablist" aria-label="Period">
+        <div className="grid w-full max-w-md grid-cols-2 gap-2 sm:gap-3" role="radiogroup" aria-label="Period">
           {plans.map((p) => {
             const save = monthly.priceUzs * p.months - p.priceUzs;
             const on = p.months === months;
             return (
-              <button
+              <label
                 key={p.months}
-                role="tab"
-                aria-selected={on}
-                onClick={() => setMonths(p.months)}
-                className={`rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${
-                  on ? "bg-surface text-foreground shadow-soft" : "text-muted hover:text-foreground"
+                className={`cursor-pointer rounded-xl border-2 px-1 py-3 text-center text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary sm:px-3 ${
+                  on
+                    ? "border-foreground bg-foreground text-surface"
+                    : "border-border bg-surface text-foreground hover:border-muted"
                 }`}
               >
-                <span className="block">{p.label}</span>
-                {sale && <s className="block text-xs text-muted">{PREMIUM_PLANS.find(x => x.months === p.months)?.price}</s>}
-                <span className="block">{p.price}</span>
-                <span className="block text-xs">
+                <input
+                  type="radio"
+                  name="premium-period"
+                  className="sr-only"
+                  value={p.months}
+                  checked={on}
+                  onChange={() => setMonths(p.months)}
+                />
+                <span className="mb-1 flex items-center justify-center gap-2">
+                  <span aria-hidden className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${on ? "border-surface bg-surface text-foreground" : "border-muted"}`}>
+                    {on && <Check className="size-3" strokeWidth={3} />}
+                  </span>
+                  {p.label}
+                </span>
+                {sale && <s className="block text-xs opacity-80">{PREMIUM_PLANS.find(x => x.months === p.months)?.price}</s>}
+                <span className="block text-base font-bold tabular-nums sm:text-xl">{p.price}</span>
+                <span className="mt-1 block text-xs">
                   {save > 0 ? `Save ${formatUzs(save)}` : "One-time payment"}
                 </span>
-              </button>
+              </label>
             );
           })}
         </div>
