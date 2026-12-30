@@ -89,7 +89,7 @@ export default async function PremiumPage({
 
   return (
     <div className="study-prices mx-auto max-w-5xl space-y-12 py-4">
-      <NewYear pricing />
+      {!active && <NewYear pricing />}
       <header className="pt-4 text-center sm:pt-8">
         <p className={EYEBROW}>Premium</p>
         <h1 className="mx-auto mt-4 max-w-4xl text-balance text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">

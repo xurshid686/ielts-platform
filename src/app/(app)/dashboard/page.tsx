@@ -10,6 +10,7 @@ import { dayIn } from "@/lib/dashboard-shared";
 import { testPath } from "@/lib/tests/ref";
 import { Suspense } from "react";
 import { Flame } from "lucide-react";
+import { isPremiumActive } from "@/lib/premium";
 import { requireProfile } from "@/lib/auth";
 import { loadDashboard, todayView } from "@/lib/dashboard-data";
 import { estimatedOverall, skillSnapshot, streakAtRisk } from "@/lib/dashboard-shared";
@@ -61,7 +62,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <NewYear />
+      {!isPremiumActive(profile) && <NewYear />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">
